@@ -1,0 +1,132 @@
+import mongoose, { Schema, models, model } from 'mongoose'
+
+export interface Reporter {
+  name?: string
+  contact?: string
+  address?: string
+}
+
+export interface Vaccination {
+  known: boolean
+  rabies?: boolean
+  nineInOne?: boolean
+}
+
+export interface Health {
+  ears?: string
+  noseThroat?: string
+  mouthTeeth?: string
+  genitals?: string
+  bodyCoat?: string
+}
+
+export interface BloodReport {
+  url: string
+  filename: string
+  uploadedAt: Date
+}
+
+export interface BloodTest {
+  required: boolean
+  tests?: string[]
+  lastReportDate?: Date
+  reports?: BloodReport[]
+}
+
+export interface DogDocument extends mongoose.Document {
+  name: string
+  age?: number
+  gender?: 'male' | 'female'
+  identificationMark?: string
+  photos: string[]
+  pickupLocality?: string
+  reporter?: Reporter
+  admissionDate?: Date
+  vaccination?: Vaccination
+  health?: Health
+  generalCondition: string[]
+  remarks?: string
+  bloodTest?: BloodTest
+  lastFeedingTime?: Date
+  surgeryTime?: Date
+  prescription?: string
+  prescriptionImages?: string[]
+  prescriptionPdfs?: string[]
+  releaseDate?: Date
+  severity?: 'Low' | 'Moderate' | 'High'
+  lastDripTime?: Date
+  // New workflow/status fields
+  remarksPending?: boolean
+  status?: 'active' | 'released' | 'deceased'
+  admittedBy?: { userId: string, role: 'doctor' | 'paravet' }
+  abcCase?: boolean
+  deceased?: { date: Date, cause: string }
+  createdAt: Date
+  updatedAt: Date
+}
+
+const ReporterSchema = new Schema<Reporter>({
+  name: String,
+  contact: String,
+  address: String,
+}, { _id: false })
+
+const VaccinationSchema = new Schema<Vaccination>({
+  known: { type: Boolean, default: false },
+  rabies: Boolean,
+  nineInOne: Boolean,
+}, { _id: false })
+
+const HealthSchema = new Schema<Health>({
+  ears: String,
+  noseThroat: String,
+  mouthTeeth: String,
+  genitals: String,
+  bodyCoat: String,
+}, { _id: false })
+
+const BloodReportSchema = new Schema<BloodReport>({
+  url: { type: String, required: true },
+  filename: { type: String, required: true },
+  uploadedAt: { type: Date, default: () => new Date() },
+}, { _id: false })
+
+const BloodTestSchema = new Schema<BloodTest>({
+  required: { type: Boolean, default: false },
+  tests: [{ type: String }],
+  lastReportDate: Date,
+  reports: { type: [BloodReportSchema], default: [] },
+}, { _id: false })
+
+const DogSchema = new Schema<DogDocument>({
+  name: { type: String, required: true, trim: true },
+  age: Number,
+  gender: { type: String, enum: ['male', 'female'], required: false },
+  identificationMark: String,
+  photos: { type: [String], default: [] },
+  pickupLocality: String,
+  reporter: { type: ReporterSchema, default: {} },
+  admissionDate: Date,
+  vaccination: { type: VaccinationSchema, default: { known: false } },
+  health: { type: HealthSchema, default: {} },
+  generalCondition: { type: [String], default: [] },
+  remarks: String,
+  bloodTest: { type: BloodTestSchema, default: { required: false } },
+  lastFeedingTime: Date,
+  surgeryTime: Date,
+  prescription: String,
+  prescriptionImages: { type: [String], default: [] },
+  prescriptionPdfs: { type: [String], default: [] },
+  releaseDate: Date,
+  severity: { type: String, enum: ['Low', 'Moderate', 'High'], default: 'Low' },
+  lastDripTime: Date,
+  remarksPending: { type: Boolean, default: false },
+  status: { type: String, enum: ['active','released','deceased'], default: 'active' },
+  admittedBy: { type: { userId: String, role: { type: String, enum: ['doctor','paravet'] } }, _id: false, default: undefined },
+  abcCase: { type: Boolean, default: false },
+  deceased: { type: { date: Date, cause: String }, _id: false, default: undefined },
+}, { timestamps: true })
+
+export default models.Dog || model<DogDocument>('Dog', DogSchema)
+
+
