@@ -1,0 +1,259 @@
+'use client'
+import { useEffect, useMemo, useState } from 'react'
+import UploadButton from './UploadButton'
+import PdfUpload from './PdfUpload'
+import toast from 'react-hot-toast'
+
+type FormDog = any
+
+const TESTS = ['CBC','KFT','LFT','Parvo Rapid','PCR','Distemper','Others']
+
+export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDog>, onSaved: (dog: any) => void }) {
+  const [user, setUser] = useState<any | null>(null)
+  const [data, setData] = useState<FormDog>(() => ({
+    name: '',
+    age: undefined,
+    gender: undefined,
+    identificationMark: '',
+    photos: [],
+    pickupLocality: '',
+    reporter: { name: '', contact: '', address: '' },
+    admissionDate: '',
+    vaccination: { known: false, rabies: false, nineInOne: false },
+    health: { ears: '', noseThroat: '', mouthTeeth: '', genitals: '', bodyCoat: '' },
+    generalCondition: [],
+    remarks: '',
+    bloodTest: { required: false, tests: [], lastReportDate: '', reports: [] },
+    lastFeedingTime: '',
+    surgeryTime: '',
+    prescriptionImages: [],
+    releaseDate: '',
+    severity: 'Low',
+    lastDripTime: '',
+    status: 'active',
+    remarksPending: false,
+    abcCase: false
+  }))
+
+  useEffect(() => {
+    if (initial) setData((d: any) => ({ ...d, ...initial }))
+  }, [initial])
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const r = await fetch('/api/auth/me', { cache: 'no-store' })
+        const j = await r.json()
+        setUser(j?.user || null)
+      } catch {
+        setUser(null)
+      }
+    }
+    load()
+  }, [])
+
+  const set = (k: string, v: any) => setData((prev: any) => ({ ...prev, [k]: v }))
+  const setNested = (k: string, sub: string, v: any) => setData((prev: any) => ({ ...prev, [k]: { ...prev[k], [sub]: v } }))
+
+  const conditions = useMemo(() => [
+    'CKD','Liver Failure','Maggot Infestation','Heart Problem','Pneumonia','Bite Wound','Hip Dysplasia','Parvo','Distemper',
+    'TVT','Mammary Tumor','Aural Fracture','Fracture','ABC','Anemia'
+  ], [])
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      const res = await fetch('/api/dogs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.message || 'Failed to save')
+      toast.success('Dog saved')
+      onSaved(json)
+    } catch (err: any) {
+      toast.error(err.message || 'Error')
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-6">
+      <section className="grid gap-4 md:grid-cols-2">
+        <div>
+          <label className="block text-sm font-medium">Pet Name</label>
+          <input required className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.name} onChange={e => set('name', e.target.value)} />
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Age</label>
+          <input type="number" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.age || ''} onChange={e => set('age', e.target.value ? Number(e.target.value) : undefined)} />
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Gender</label>
+          <div className="mt-1 flex gap-3 text-sm">
+            <label className="flex items-center gap-2"><input type="radio" checked={data.gender==='male'} onChange={() => set('gender','male')} /> Male</label>
+            <label className="flex items-center gap-2"><input type="radio" checked={data.gender==='female'} onChange={() => set('gender','female')} /> Female</label>
+          </div>
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Identification Mark</label>
+          <input className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.identificationMark || ''} onChange={e => set('identificationMark', e.target.value)} />
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium mb-2">Photos</label>
+          <div className="flex flex-wrap items-center gap-3">
+            {data.photos?.map((u: string) => (
+              <img key={u} src={u} alt="photo" className="h-16 w-16 rounded object-cover border border-gray-200 dark:border-gray-800" />
+            ))}
+            <UploadButton label="Upload Photo" onUploaded={url => set('photos', [...(data.photos||[]), url])} />
+          </div>
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Pickup Locality</label>
+          <input className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.pickupLocality || ''} onChange={e => set('pickupLocality', e.target.value)} />
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Reporter Name</label>
+          <input className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.reporter?.name || ''} onChange={e => setNested('reporter','name', e.target.value)} />
+          {data.reporter?.name ? (
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <input placeholder="Contact" className="w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.reporter?.contact || ''} onChange={e => setNested('reporter','contact', e.target.value)} />
+              <input placeholder="Address" className="w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.reporter?.address || ''} onChange={e => setNested('reporter','address', e.target.value)} />
+            </div>
+          ) : null}
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Admission Date</label>
+          <input type="date" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.admissionDate ? String(data.admissionDate).slice(0,10) : ''} onChange={e => set('admissionDate', e.target.value)} />
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Vaccination Status</label>
+          <div className="mt-1 flex items-center gap-3 text-sm">
+            <label className="flex items-center gap-2"><input type="radio" checked={!!data.vaccination?.known} onChange={() => setNested('vaccination','known', true)} /> Known</label>
+            <label className="flex items-center gap-2"><input type="radio" checked={!data.vaccination?.known} onChange={() => setNested('vaccination','known', false)} /> Unknown</label>
+          </div>
+          {data.vaccination?.known ? (
+            <div className="mt-2 flex items-center gap-4 text-sm">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={!!data.vaccination?.rabies} onChange={e => setNested('vaccination','rabies', e.target.checked)} /> Rabies</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={!!data.vaccination?.nineInOne} onChange={e => setNested('vaccination','nineInOne', e.target.checked)} /> 9-in-1</label>
+            </div>
+          ) : null}
+        </div>
+        <div className="md:col-span-2 grid gap-3 md:grid-cols-3">
+          {['ears','noseThroat','mouthTeeth','genitals','bodyCoat'].map((k) => (
+            <div key={k}>
+              <label className="block text-sm font-medium capitalize">{k.replace(/([A-Z])/g,' $1')}</label>
+              <input className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.health?.[k] || ''} onChange={e => setNested('health', k, e.target.value)} />
+            </div>
+          ))}
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium">General Condition</label>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {conditions.map((c) => {
+              const active = (data.generalCondition||[]).includes(c)
+              return (
+                <button type="button" key={c} onClick={() => set('generalCondition', active ? (data.generalCondition||[]).filter((x:string)=>x!==c) : [ ...(data.generalCondition||[]), c ])} className={`rounded-md border px-2 py-1 text-xs ${active ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : ''} border-gray-200 dark:border-gray-800`}>
+                  {c}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium">Remarks {user?.designation==='paravet' && <span className="text-xs text-gray-500">(Doctor only)</span>}</label>
+          <textarea rows={3} disabled={user?.designation==='paravet'} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={data.remarks || ''} onChange={e => set('remarks', e.target.value)} placeholder={user?.designation==='paravet' ? 'Only doctors can add remarks' : ''} />
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Blood Test</label>
+          <div className="mt-1 flex items-center gap-3 text-sm">
+            <label className="flex items-center gap-2"><input type="radio" checked={!!data.bloodTest?.required} onChange={() => set('bloodTest', { ...(data.bloodTest||{}), required: true })} /> Yes</label>
+            <label className="flex items-center gap-2"><input type="radio" checked={!data.bloodTest?.required} onChange={() => set('bloodTest', { ...(data.bloodTest||{}), required: false })} /> No</label>
+          </div>
+          {data.bloodTest?.required ? (
+            <div className="mt-2 space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {TESTS.map(t => {
+                  const active = (data.bloodTest?.tests||[]).includes(t)
+                  return (
+                    <button type="button" key={t} onClick={() => set('bloodTest', { ...(data.bloodTest||{}), tests: active ? (data.bloodTest?.tests||[]).filter((x:string)=>x!==t) : [ ...(data.bloodTest?.tests||[]), t ] })} className={`rounded-md border px-2 py-1 text-xs ${active ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : ''} border-gray-200 dark:border-gray-800`}>
+                      {t}
+                    </button>
+                  )
+                })}
+              </div>
+              <input type="date" className="w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.bloodTest?.lastReportDate ? String(data.bloodTest.lastReportDate).slice(0,10) : ''} onChange={e => set('bloodTest', { ...(data.bloodTest||{}), lastReportDate: e.target.value })} />
+            </div>
+          ) : null}
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Last Feeding Before Surgery</label>
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastFeedingTime || ''} onChange={e => set('lastFeedingTime', e.target.value)} />
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Surgery Date/Time</label>
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.surgeryTime || ''} onChange={e => set('surgeryTime', e.target.value)} />
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium mb-2">Blood Test Reports</label>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              {(data.bloodTest?.reports||[]).map((r: any, idx: number) => (
+                <a key={idx} href={r.url} target="_blank" rel="noreferrer" className="px-2 py-1 text-xs rounded border border-gray-200 dark:border-gray-800">{r.filename}</a>
+              ))}
+            </div>
+            <div>
+              <PdfUpload onUploaded={(r: any)=> set('bloodTest', { ...(data.bloodTest||{}), reports: [ ...(data.bloodTest?.reports||[]), r ] })} />
+            </div>
+          </div>
+        </div>
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium mb-2">Prescription Images</label>
+          <div className="flex flex-wrap gap-2 mb-2">
+            {(data.prescriptionImages || []).map((url: string, i: number) => (
+              <div key={i} className="flex items-center gap-2 border rounded p-2 border-gray-200 dark:border-gray-800">
+                <img src={url} alt="Prescription" className="h-16 w-16 object-cover rounded" />
+                <div className="flex-1 min-w-0">
+                  <a href={url} target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline truncate block">
+                    {url.split('/').pop()}
+                  </a>
+                  <button 
+                    type="button" 
+                    onClick={() => set('prescriptionImages', (data.prescriptionImages || []).filter((_: string, index: number) => index !== i))} 
+                    className="text-xs text-red-600 hover:underline mt-1"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <UploadButton label={'Add Prescription Images'} onUploaded={url => set('prescriptionImages', [...(data.prescriptionImages || []), url])} />
+        </div>
+
+        {(data.generalCondition||[]).some((c:string)=>['CKD','Liver Failure'].includes(c)) ? (
+          <>
+            <div>
+              <label className="block text-sm font-medium">Last Blood Test Date</label>
+              <input type="date" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.bloodTest?.lastReportDate ? String(data.bloodTest.lastReportDate).slice(0,10) : ''} onChange={e => set('bloodTest', { ...(data.bloodTest||{}), lastReportDate: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium">Last Drip Date/Time</label>
+              <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastDripTime || ''} onChange={e => set('lastDripTime', e.target.value)} />
+            </div>
+          </>
+        ) : null}
+        <div>
+          <label className="block text-sm font-medium">Release Date</label>
+          <input type="date" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.releaseDate ? String(data.releaseDate).slice(0,10) : ''} onChange={e => set('releaseDate', e.target.value)} />
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Last Drip Date/Time</label>
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastDripTime || ''} onChange={e => set('lastDripTime', e.target.value)} />
+        </div>
+      </section>
+
+      <div className="flex items-center justify-end gap-3">
+        <button type="submit" className="rounded-md border px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-900 border-gray-200 dark:border-gray-800">Save</button>
+      </div>
+    </form>
+  )
+}
+
+
