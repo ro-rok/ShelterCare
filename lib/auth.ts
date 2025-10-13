@@ -45,5 +45,3 @@ export function getSessionUser(): JwtUser | null {
   if (!token) return null
   return verifyJwt(token)
 }
-
-

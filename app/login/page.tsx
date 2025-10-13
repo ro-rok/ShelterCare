@@ -11,7 +11,11 @@ export default function LoginPage() {
     e.preventDefault()
     setLoading(true)
     try {
-      const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })
+      const res = await fetch('/api/auth/login', { 
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify({ email, password }) 
+      })
       const json = await res.json()
       if (!res.ok) throw new Error(json.message || 'Login failed')
       toast.success('Welcome back')
@@ -29,16 +33,31 @@ export default function LoginPage() {
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium">Email</label>
-          <input type="email" value={email} onChange={e=>setEmail(e.target.value)} required className="mt-1 w-full rounded-md border bg-transparent px-3 py-2 border-gray-200 dark:border-gray-800" />
+          <input 
+            type="email" 
+            value={email} 
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)} 
+            required 
+            className="mt-1 w-full rounded-md border bg-transparent px-3 py-2 border-gray-200 dark:border-gray-800" 
+          />
         </div>
         <div>
           <label className="block text-sm font-medium">Password</label>
-          <input type="password" value={password} onChange={e=>setPassword(e.target.value)} required className="mt-1 w-full rounded-md border bg-transparent px-3 py-2 border-gray-200 dark:border-gray-800" />
+          <input 
+            type="password" 
+            value={password} 
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)} 
+            required 
+            className="mt-1 w-full rounded-md border bg-transparent px-3 py-2 border-gray-200 dark:border-gray-800" 
+          />
         </div>
-        <button disabled={loading} className="w-full rounded-md bg-primary-600 px-4 py-2 text-white disabled:opacity-50">{loading ? 'Signing in...' : 'Sign in'}</button>
+        <button 
+          disabled={loading} 
+          className="w-full rounded-md bg-primary-600 px-4 py-2 text-white disabled:opacity-50"
+        >
+          {loading ? 'Signing in...' : 'Sign in'}
+        </button>
       </form>
     </main>
   )
 }
-
-

@@ -13,6 +13,7 @@ import AuthGuard from '@/components/AuthGuard'
 type ApiList = { items: any[], total: number, page: number, pages: number }
 
 export default function HomePage() {
+  const [mounted, setMounted] = useState(false)
   const [view, setView] = useState<'card'|'table'>('card')
   const [filters, setFilters] = useState<Filters>({ status: 'active' as any })
   const [sort, setSort] = useState('severity:desc,admissionDate:desc')
@@ -22,6 +23,10 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState<any | null>(null)
   const [mode, setMode] = useState<'view'|'edit'>('view')
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const queryString = useMemo(() => {
     const p = new URLSearchParams()
@@ -62,6 +67,17 @@ export default function HomePage() {
     if (!res.ok) return toast.error(json.message || 'Delete failed')
     toast.success('Deleted')
     await refreshData()
+  }
+
+  if (!mounted) {
+    return (
+      <main className="mx-auto max-w-6xl p-6 flex items-center justify-center min-h-screen">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading dashboard...</p>
+        </div>
+      </main>
+    )
   }
 
   return (
@@ -220,5 +236,3 @@ export default function HomePage() {
     </main>
   )
 }
-
-
