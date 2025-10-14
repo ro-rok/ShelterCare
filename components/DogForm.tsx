@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import UploadButton from './UploadButton'
 import PdfUpload from './PdfUpload'
+import LoadingButton from './LoadingButton'
 import toast from 'react-hot-toast'
 import Image from 'next/image'
 import type { DogDocument } from '@/models/Dog'
@@ -253,7 +254,9 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
       </section>
 
       <div className="flex items-center justify-end gap-3">
-        <button type="submit" className="rounded-md border px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-900 border-gray-200 dark:border-gray-800">Save</button>
+        <LoadingButton type="submit" variant="primary">
+          Save Dog
+        </LoadingButton>
       </div>
     </form>
   )

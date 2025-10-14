@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import ToastProvider from '@/components/ToastProvider'
+import LoadingProvider from '@/components/LoadingProvider'
 import ClientOnly from '@/components/ClientOnly'
 
 export const metadata: Metadata = {
@@ -35,12 +36,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen bg-white text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100 flex flex-col">
         <ClientOnly>
-          <Header />
-          <ToastProvider />
-          <main className="flex-1">
-            {children}
-          </main>
-          <Footer />
+          <LoadingProvider>
+            <Header />
+            <ToastProvider />
+            <main className="flex-1">
+              {children}
+            </main>
+            <Footer />
+          </LoadingProvider>
         </ClientOnly>
       </body>
     </html>

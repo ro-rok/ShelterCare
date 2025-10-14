@@ -7,6 +7,7 @@ import Modal from '@/components/Modal'
 import EditDogForm from '@/components/EditDogForm'
 import AnalyticsBar from '@/components/AnalyticsBar'
 import ExportCSVButton from '@/components/ExportCSVButton'
+import { DogCardSkeleton, TableSkeleton } from '@/components/SkeletonLoader'
 import toast from 'react-hot-toast'
 import AuthGuard from '@/components/AuthGuard'
 import Image from 'next/image'
@@ -101,11 +102,15 @@ export default function HomePage() {
       <FilterBar value={filters} onChange={(v)=>{ setFilters(v); setPage(1) }} />
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-          {Array.from({ length: 6 }).map((_,i) => (
-            <div key={i} className="h-80 shimmer rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900" />
-          ))}
-        </div>
+        view === 'card' ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+            {Array.from({ length: 6 }).map((_,i) => (
+              <DogCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : (
+          <TableSkeleton />
+        )
       ) : data ? (
         <>
           {view === 'card' ? (
