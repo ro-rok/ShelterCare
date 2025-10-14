@@ -60,14 +60,7 @@ export default function HomePage() {
     setData(json)
   }
 
-  const remove = async (id: string) => {
-    if (!confirm('Delete this record?')) return
-    const res = await fetch(`/api/dogs/${id}`, { method: 'DELETE' })
-    const json = await res.json()
-    if (!res.ok) return toast.error(json.message || 'Delete failed')
-    toast.success('Deleted')
-    await refreshData()
-  }
+
 
   if (!mounted) {
     return (
@@ -85,7 +78,7 @@ export default function HomePage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-primary-800">ShelterCare</span> Dashboard
+            <span className="text-primary-600 dark:text-primary-400 font-bold">ShelterCare</span> Dashboard
           </h1>
           <p className="text-gray-600 dark:text-gray-300">Manage dog admissions and medical records</p>
         </div>
@@ -95,7 +88,7 @@ export default function HomePage() {
               <option value="card">Card View</option>
               <option value="table">Table View</option>
             </select>
-            <a href="/admit" className="hidden sm:inline-flex rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 transition-colors">
+            <a href="/admit" className="hidden sm:inline-flex rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors">
               New Admission
             </a>
           </div>
@@ -117,11 +110,11 @@ export default function HomePage() {
           {view === 'card' ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               {data.items.map((d) => (
-                <DogCard key={d._id} dog={d} onView={() => { setSelected(d); setMode('view') }} onEdit={() => { setSelected(d); setMode('edit') }} onDelete={() => remove(d._id)} />
+                <DogCard key={d._id} dog={d} onView={() => { setSelected(d); setMode('view') }} onEdit={() => { setSelected(d); setMode('edit') }} onDelete={() => {}} />
               ))}
             </div>
           ) : (
-            <DogTable items={data.items} onView={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('view') } }} onEdit={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('edit') } }} onDelete={remove} />
+            <DogTable items={data.items} onView={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('view') } }} onEdit={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('edit') } }} onDelete={() => {}} />
           )}
 
           <div className="mt-4 flex items-center justify-between text-sm">
@@ -231,7 +224,7 @@ export default function HomePage() {
         ) : null}
       </Modal>
       <AuthGuard allowAnonymous>
-        <a href="/admit" className="sm:hidden fixed bottom-5 right-5 h-12 w-12 rounded-full bg-primary-600 text-white shadow-lg flex items-center justify-center text-2xl">+</a>
+        <a href="/admit" className="sm:hidden fixed bottom-5 right-5 h-12 w-12 rounded-full bg-blue-600 text-white shadow-lg flex items-center justify-center text-2xl">+</a>
       </AuthGuard>
     </main>
   )

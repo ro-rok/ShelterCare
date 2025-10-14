@@ -70,7 +70,7 @@ export default function DogCard({ dog, onView, onEdit, onDelete }: { dog: Dog, o
         <div className="mt-auto flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
           <button 
             onClick={(e) => { e.stopPropagation(); onView() }} 
-            className="px-3 py-1.5 text-xs font-medium text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:text-primary-400 dark:hover:text-primary-300 dark:hover:bg-primary-900/30 rounded-lg transition-all duration-200"
+            className="px-3 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200"
           >
             View
           </button>
@@ -79,12 +79,6 @@ export default function DogCard({ dog, onView, onEdit, onDelete }: { dog: Dog, o
             className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:text-gray-200 dark:hover:bg-gray-800 rounded-lg transition-all duration-200"
           >
             Edit
-          </button>
-          <button 
-            onClick={(e) => { e.stopPropagation(); onDelete() }} 
-            className="px-3 py-1.5 text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/30 rounded-lg transition-all duration-200"
-          >
-            Delete
           </button>
         </div>
       </div>

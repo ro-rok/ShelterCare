@@ -36,7 +36,7 @@ export default function DogTable({ items, onView, onEdit, onDelete }: { items: a
           </thead>
           <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
             {items.map((d, index) => (
-              <tr key={d._id} onClick={() => onView(d._id)} className={`hover:bg-gray-50 dark:hover/bg-gray-800 transition-colors duration-150 ${index % 2 === 0 ? 'bg-white dark:bg-gray-900' : 'bg-gray-25 dark:bg-gray-950'} cursor-pointer`}>
+              <tr key={d._id} onClick={() => onView(d._id)} className={`hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors duration-150 ${index % 2 === 0 ? 'bg-white dark:bg-gray-900' : 'bg-gray-100 dark:bg-gray-800'} cursor-pointer`}>
                 <td className="px-2 py-2">
                   <div className="font-medium text-gray-900 dark:text-gray-100">{d.name}</div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">{d.identificationMark || 'No mark'}</div>
@@ -132,7 +132,7 @@ export default function DogTable({ items, onView, onEdit, onDelete }: { items: a
                   <div className="flex justify-end gap-1">
                     <button 
                       onClick={(e) => { e.stopPropagation(); onView(d._id) }} 
-                      className="px-2 py-1 text-xs font-medium text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:text-primary-400 dark:hover:text-primary-300 dark:hover:bg-primary-900/30 rounded transition-all duration-200"
+                      className="px-2 py-1 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/30 rounded transition-all duration-200"
                     >
                       View
                     </button>
@@ -141,12 +141,6 @@ export default function DogTable({ items, onView, onEdit, onDelete }: { items: a
                       className="px-2 py-1 text-xs font-medium text-gray-600 hover:text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:text-gray-200 dark:hover:bg-gray-800 rounded transition-all duration-200"
                     >
                       Edit
-                    </button>
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); onDelete(d._id) }} 
-                      className="px-2 py-1 text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/30 rounded transition-all duration-200"
-                    >
-                      Delete
                     </button>
                   </div>
                 </td>

@@ -1,6 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Enhanced smooth transitions and animations */
 * { 
@@ -31,7 +30,7 @@ body {
 
 /* Enhanced focus styles */
 input:focus, textarea:focus, select:focus, button:focus {
-  @apply ring-2 ring-blue-500 ring-opacity-50 outline-none;
+  @apply ring-2 ring-blue-500/50 outline-none;
 }
 
 /* Smooth page transitions */

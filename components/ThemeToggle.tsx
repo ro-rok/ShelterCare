@@ -3,25 +3,34 @@ import { useEffect, useState } from 'react'
 
 export default function ThemeToggle() {
   const [dark, setDark] = useState(false)
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
-    const isDark = localStorage.getItem('theme') === 'dark'
-    setDark(isDark)
-    if (isDark) {
-      document.documentElement.classList.add('dark')
-    }
+    setMounted(true)
+    
+    // Use the exact pattern from Tailwind v4 docs
+    const shouldBeDark = localStorage.theme === 'dark' || 
+      (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)
+    
+    setDark(shouldBeDark)
+    document.documentElement.classList.toggle('dark', shouldBeDark)
   }, [])
 
   const toggle = () => {
-    const next = !dark
-    setDark(next)
-    if (next) {
-      document.documentElement.classList.add('dark')
-      localStorage.setItem('theme', 'dark')
+    const newDark = !dark
+    setDark(newDark)
+    
+    if (newDark) {
+      localStorage.theme = 'dark'
     } else {
-      document.documentElement.classList.remove('dark')
-      localStorage.setItem('theme', 'light')
+      localStorage.theme = 'light'
     }
+    
+    document.documentElement.classList.toggle('dark', newDark)
+  }
+
+  if (!mounted) {
+    return <div className="p-2 w-10 h-10 rounded-md border border-gray-200" />
   }
 
   return (
