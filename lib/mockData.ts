@@ -284,14 +284,14 @@ export const simulateDelay = (ms: number = 500) => new Promise(resolve => setTim
 
 // Mock API functions
 export const mockApi = {
-  async getDogs(params: any) {
+  async getDogs(params: { condition?: string; severity?: string; vaccination?: string; status?: string; reporter?: string; q?: string; sort?: string; page?: number; limit?: number }) {
     await simulateDelay(300)
     
     let filteredDogs = [...mockDogs]
     
     // Apply filters
     if (params.condition) {
-      filteredDogs = filteredDogs.filter(d => d.generalCondition.includes(params.condition))
+      filteredDogs = filteredDogs.filter(d => d.generalCondition.includes(params.condition!))
     }
     if (params.severity) {
       filteredDogs = filteredDogs.filter(d => d.severity === params.severity)
@@ -307,7 +307,7 @@ export const mockApi = {
     }
     if (params.reporter) {
       filteredDogs = filteredDogs.filter(d => 
-        d.reporter?.name?.toLowerCase().includes(params.reporter.toLowerCase())
+        d.reporter?.name?.toLowerCase().includes(params.reporter!.toLowerCase())
       )
     }
     if (params.q) {
@@ -323,8 +323,8 @@ export const mockApi = {
       const [field, direction] = params.sort.split(':')
       const dir = direction === 'desc' ? -1 : 1
       filteredDogs.sort((a, b) => {
-        const aVal = a[field as keyof typeof a]
-        const bVal = b[field as keyof typeof b]
+        const aVal = (a as any)[field]
+        const bVal = (b as any)[field]
         if (aVal == null && bVal == null) return 0
         if (aVal == null) return 1 * dir
         if (bVal == null) return -1 * dir
@@ -335,8 +335,8 @@ export const mockApi = {
     }
     
     // Apply pagination
-    const page = parseInt(params.page) || 1
-    const limit = parseInt(params.limit) || 12
+    const page = parseInt(String(params.page)) || 1
+    const limit = parseInt(String(params.limit)) || 12
     const skip = (page - 1) * limit
     
     const items = filteredDogs.slice(skip, skip + limit)

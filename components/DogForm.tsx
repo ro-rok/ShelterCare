@@ -3,14 +3,16 @@ import { useEffect, useMemo, useState } from 'react'
 import UploadButton from './UploadButton'
 import PdfUpload from './PdfUpload'
 import toast from 'react-hot-toast'
+import Image from 'next/image'
+import type { DogDocument } from '@/models/Dog'
 
-type FormDog = any
+type FormDog = Partial<DogDocument>
 
 const TESTS = ['CBC','KFT','LFT','Parvo Rapid','PCR','Distemper','Others']
 
-export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDog>, onSaved: (dog: any) => void }) {
-  const [user, setUser] = useState<any | null>(null)
-  const [data, setData] = useState<FormDog>(() => ({
+export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDog>, onSaved: (dog: DogDocument) => void }) {
+  const [user, setUser] = useState<{ designation: string; is_admin: boolean } | null>(null)
+  const [data, setData] = useState<FormDog>({
     name: '',
     age: undefined,
     gender: undefined,
@@ -18,25 +20,25 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
     photos: [],
     pickupLocality: '',
     reporter: { name: '', contact: '', address: '' },
-    admissionDate: '',
+    admissionDate: undefined,
     vaccination: { known: false, rabies: false, nineInOne: false },
     health: { ears: '', noseThroat: '', mouthTeeth: '', genitals: '', bodyCoat: '' },
     generalCondition: [],
     remarks: '',
-    bloodTest: { required: false, tests: [], lastReportDate: '', reports: [] },
-    lastFeedingTime: '',
-    surgeryTime: '',
+    bloodTest: { required: false, tests: [], lastReportDate: undefined, reports: [] },
+    lastFeedingTime: undefined,
+    surgeryTime: undefined,
     prescriptionImages: [],
-    releaseDate: '',
+    releaseDate: undefined,
     severity: 'Low',
-    lastDripTime: '',
+    lastDripTime: undefined,
     status: 'active',
     remarksPending: false,
     abcCase: false
-  }))
+  })
 
   useEffect(() => {
-    if (initial) setData((d: any) => ({ ...d, ...initial }))
+    if (initial) setData((d: FormDog) => ({ ...d, ...initial }))
   }, [initial])
 
   useEffect(() => {
@@ -52,8 +54,8 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
     load()
   }, [])
 
-  const set = (k: string, v: any) => setData((prev: any) => ({ ...prev, [k]: v }))
-  const setNested = (k: string, sub: string, v: any) => setData((prev: any) => ({ ...prev, [k]: { ...prev[k], [sub]: v } }))
+  const set = (k: keyof FormDog, v: unknown) => setData((prev: FormDog) => ({ ...prev, [k]: v }))
+  const setNested = (k: keyof FormDog, sub: string, v: unknown) => setData((prev: FormDog) => ({ ...prev, [k]: { ...(prev[k] as any), [sub]: v } }))
 
   const conditions = useMemo(() => [
     'CKD','Liver Failure','Maggot Infestation','Heart Problem','Pneumonia','Bite Wound','Hip Dysplasia','Parvo','Distemper',
@@ -68,8 +70,9 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
       if (!res.ok) throw new Error(json.message || 'Failed to save')
       toast.success('Dog saved')
       onSaved(json)
-    } catch (err: any) {
-      toast.error(err.message || 'Error')
+    } catch (err: unknown) {
+      const error = err as Error
+      toast.error(error.message || 'Error')
     }
   }
 
@@ -99,7 +102,7 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
           <label className="block text-sm font-medium mb-2">Photos</label>
           <div className="flex flex-wrap items-center gap-3">
             {data.photos?.map((u: string) => (
-              <img key={u} src={u} alt="photo" className="h-16 w-16 rounded object-cover border border-gray-200 dark:border-gray-800" />
+              <Image key={u} src={u} alt="photo" width={64} height={64} className="h-16 w-16 rounded object-cover border border-gray-200 dark:border-gray-800" />
             ))}
             <UploadButton label="Upload Photo" onUploaded={url => set('photos', [...(data.photos||[]), url])} />
           </div>
@@ -139,7 +142,7 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
           {['ears','noseThroat','mouthTeeth','genitals','bodyCoat'].map((k) => (
             <div key={k}>
               <label className="block text-sm font-medium capitalize">{k.replace(/([A-Z])/g,' $1')}</label>
-              <input className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.health?.[k] || ''} onChange={e => setNested('health', k, e.target.value)} />
+              <input className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={(data.health as any)?.[k] || ''} onChange={e => setNested('health', k, e.target.value)} />
             </div>
           ))}
         </div>
@@ -184,22 +187,22 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
         </div>
         <div>
           <label className="block text-sm font-medium">Last Feeding Before Surgery</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastFeedingTime || ''} onChange={e => set('lastFeedingTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastFeedingTime ? (typeof data.lastFeedingTime === 'string' ? data.lastFeedingTime : data.lastFeedingTime.toISOString().slice(0,16)) : ''} onChange={e => set('lastFeedingTime', e.target.value)} />
         </div>
         <div>
           <label className="block text-sm font-medium">Surgery Date/Time</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.surgeryTime || ''} onChange={e => set('surgeryTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.surgeryTime ? (typeof data.surgeryTime === 'string' ? data.surgeryTime : data.surgeryTime.toISOString().slice(0,16)) : ''} onChange={e => set('surgeryTime', e.target.value)} />
         </div>
         <div className="md:col-span-2">
           <label className="block text-sm font-medium mb-2">Blood Test Reports</label>
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-3">
-              {(data.bloodTest?.reports||[]).map((r: any, idx: number) => (
+              {(data.bloodTest?.reports||[]).map((r, idx: number) => (
                 <a key={idx} href={r.url} target="_blank" rel="noreferrer" className="px-2 py-1 text-xs rounded border border-gray-200 dark:border-gray-800">{r.filename}</a>
               ))}
             </div>
             <div>
-              <PdfUpload onUploaded={(r: any)=> set('bloodTest', { ...(data.bloodTest||{}), reports: [ ...(data.bloodTest?.reports||[]), r ] })} />
+              <PdfUpload onUploaded={(r)=> set('bloodTest', { ...(data.bloodTest||{}), reports: [ ...(data.bloodTest?.reports||[]), r ] })} />
             </div>
           </div>
         </div>
@@ -208,7 +211,7 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
           <div className="flex flex-wrap gap-2 mb-2">
             {(data.prescriptionImages || []).map((url: string, i: number) => (
               <div key={i} className="flex items-center gap-2 border rounded p-2 border-gray-200 dark:border-gray-800">
-                <img src={url} alt="Prescription" className="h-16 w-16 object-cover rounded" />
+                <Image src={url} alt="Prescription" width={64} height={64} className="h-16 w-16 object-cover rounded" />
                 <div className="flex-1 min-w-0">
                   <a href={url} target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline truncate block">
                     {url.split('/').pop()}
@@ -235,7 +238,7 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
             </div>
             <div>
               <label className="block text-sm font-medium">Last Drip Date/Time</label>
-              <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastDripTime || ''} onChange={e => set('lastDripTime', e.target.value)} />
+              <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastDripTime ? (typeof data.lastDripTime === 'string' ? data.lastDripTime : data.lastDripTime.toISOString().slice(0,16)) : ''} onChange={e => set('lastDripTime', e.target.value)} />
             </div>
           </>
         ) : null}
@@ -245,7 +248,7 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
         </div>
         <div>
           <label className="block text-sm font-medium">Last Drip Date/Time</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastDripTime || ''} onChange={e => set('lastDripTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastDripTime ? (typeof data.lastDripTime === 'string' ? data.lastDripTime : data.lastDripTime.toISOString().slice(0,16)) : ''} onChange={e => set('lastDripTime', e.target.value)} />
         </div>
       </section>
 

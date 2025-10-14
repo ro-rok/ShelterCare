@@ -2,9 +2,11 @@
 import { useState } from 'react'
 import DogForm from '@/components/DogForm'
 import Modal from '@/components/Modal'
+import Image from 'next/image'
+import type { DogDocument } from '@/models/Dog'
 
 export default function AdmitPage() {
-  const [created, setCreated] = useState<any | null>(null)
+  const [created, setCreated] = useState<DogDocument | null>(null)
   return (
     <main className="mx-auto max-w-4xl p-6 page-transition">
       <h1 className="mb-4 text-2xl font-semibold">New Admission</h1>
@@ -13,7 +15,7 @@ export default function AdmitPage() {
         {created?.prescriptionImages && created.prescriptionImages.length > 0 ? (
           <div className="space-y-3">
             {created.prescriptionImages.map((url: string, i: number) => (
-              <img key={i} src={url} alt={`Prescription ${i+1}`} className="max-h-[70vh] w-full rounded object-contain" />
+              <Image key={i} src={url} alt={`Prescription ${i+1}`} width={800} height={600} className="max-h-[70vh] w-full rounded object-contain" />
             ))}
           </div>
         ) : (

@@ -14,7 +14,7 @@ export default function FilterBar({ value, onChange }: { value: Filters, onChang
   const [local, setLocal] = useState<Filters>(value)
   useEffect(() => { setLocal(value) }, [value])
 
-  const set = (k: keyof Filters, v: any) => setLocal(prev => ({ ...prev, [k]: v }))
+  const set = (k: keyof Filters, v: unknown) => setLocal(prev => ({ ...prev, [k]: v }))
   const apply = () => onChange(local)
   const reset = () => onChange({})
 
@@ -41,7 +41,7 @@ export default function FilterBar({ value, onChange }: { value: Filters, onChang
       </div>
       <div>
         <label className="block text-xs text-gray-500">Vaccination</label>
-        <select className="rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2 py-1 text-sm border-gray-200 dark:border-gray-800" value={local.vaccination || ''} onChange={e => set('vaccination', (e.target.value || '') as any)}>
+        <select className="rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2 py-1 text-sm border-gray-200 dark:border-gray-800" value={local.vaccination || ''} onChange={e => set('vaccination', (e.target.value || '') as 'known' | 'unknown' | '')}>
           <option value="">Any</option>
           <option value="known">Known</option>
           <option value="unknown">Unknown</option>
@@ -49,7 +49,7 @@ export default function FilterBar({ value, onChange }: { value: Filters, onChang
       </div>
       <div>
         <label className="block text-xs text-gray-500">Status</label>
-        <select className="rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2 py-1 text-sm border-gray-200 dark:border-gray-800" value={local.status || ''} onChange={e => set('status', (e.target.value || '') as any)}>
+        <select className="rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2 py-1 text-sm border-gray-200 dark:border-gray-800" value={local.status || ''} onChange={e => set('status', (e.target.value || '') as 'active' | 'released' | 'deceased' | '')}>
           <option value="">Any</option>
           <option value="active">Active</option>
           <option value="released">Released</option>

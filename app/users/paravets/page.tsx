@@ -3,10 +3,9 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 
 export default function ManageParavetsPage() {
-  const [items, setItems] = useState<any[]>([])
+  const [items, setItems] = useState<{ _id: string; name: string; email: string; designation: string; is_admin: boolean; createdAt: string }[]>([])
   const [loading, setLoading] = useState(true)
   const [pwd, setPwd] = useState<string>('')
-  const [target, setTarget] = useState<string>('')
 
   useEffect(() => {
     const load = async () => {
@@ -16,8 +15,9 @@ export default function ManageParavetsPage() {
         const json = await res.json()
         if (!res.ok) throw new Error(json.message || 'Failed to load')
         setItems(json.items)
-      } catch (e: any) {
-        toast.error(e?.message || 'Error')
+      } catch (e: unknown) {
+        const error = e as Error
+        toast.error(error?.message || 'Error')
       } finally {
         setLoading(false)
       }
@@ -32,9 +32,10 @@ export default function ManageParavetsPage() {
       const json = await res.json()
       if (!res.ok) throw new Error(json.message || 'Reset failed')
       toast.success('Password updated')
-      setPwd(''); setTarget('')
-    } catch (e: any) {
-      toast.error(e?.message || 'Error')
+      setPwd('')
+    } catch (e: unknown) {
+      const error = e as Error
+      toast.error(error?.message || 'Error')
     }
   }
 
@@ -63,7 +64,7 @@ export default function ManageParavetsPage() {
                   <td className="px-3 py-2">{u.name}</td>
                   <td className="px-3 py-2">{u.email}</td>
                   <td className="px-3 py-2">
-                    <button onClick={()=> { setTarget(u._id); reset(u._id) }} className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50 border-gray-200 dark:border-gray-800 dark:hover:bg-gray-900">Set Password</button>
+                    <button onClick={()=> reset(u._id)} className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50 border-gray-200 dark:border-gray-800 dark:hover:bg-gray-900">Set Password</button>
                   </td>
                 </tr>
               ))}

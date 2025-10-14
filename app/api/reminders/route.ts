@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Forward to /api/notify (WhatsApp Cloud API) if numbers exist
-  const sent: any[] = []
+  const sent: unknown[] = []
   for (const m of messages) {
     if (!m.to) continue
     try {
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
         body: JSON.stringify({ to: m.to, message: m.message })
       })
       sent.push(await r.json())
-    } catch (e) {}
+    } catch {}
   }
 
   return NextResponse.json({ severe: severeCases.length, pendingBlood: pendingBlood.length, sent: sent.length })

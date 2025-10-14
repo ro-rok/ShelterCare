@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 
 export default function AuthGuard({ children, allowAnonymous }: { children: React.ReactNode, allowAnonymous?: boolean }) {
   const [loading, setLoading] = useState(true)
-  const [user, setUser] = useState<any | null>(null)
+  const [user, setUser] = useState<{ designation: string; is_admin: boolean } | null>(null)
 
   useEffect(() => {
     const run = async () => {

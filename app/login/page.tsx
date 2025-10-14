@@ -20,8 +20,9 @@ export default function LoginPage() {
       if (!res.ok) throw new Error(json.message || 'Login failed')
       toast.success('Welcome back')
       window.location.href = '/'
-    } catch (e: any) {
-      toast.error(e.message || 'Login failed')
+    } catch (e: unknown) {
+      const error = e as Error
+      toast.error(error.message || 'Login failed')
     } finally {
       setLoading(false)
     }

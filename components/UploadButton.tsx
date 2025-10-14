@@ -18,17 +18,18 @@ export default function UploadButton({ label = 'Upload', onUploaded, folder = 's
         form.append('folder', folder)
         const endpoint = file.type === 'application/pdf' ? '/api/upload/pdf' : '/api/upload'
         const res = await fetch(endpoint, { method: 'POST', body: form })
-        let json: any = null
+        let json: { url?: string; error?: { message?: string }; message?: string } | null = null
         try { json = await res.json() } catch {}
         if (!res.ok) {
           const msg = (json && (json.error?.message || json.message)) || `${res.status} ${res.statusText}` || 'Upload failed'
           throw new Error(msg)
         }
-        onUploaded(json.url)
+        if (json?.url) onUploaded(json.url)
       }
       toast.success('Uploaded')
-    } catch (e: any) {
-      toast.error(e?.message || 'Upload error')
+    } catch (e: unknown) {
+      const error = e as Error
+      toast.error(error?.message || 'Upload error')
     } finally {
       setLoading(false)
       if (inputRef.current) inputRef.current.value = ''

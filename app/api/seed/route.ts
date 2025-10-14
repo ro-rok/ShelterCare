@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   await connectDB()
   await Dog.deleteMany({})
   await User.deleteMany({})
-  const [doc, para] = await User.insertMany([
+  const [, para] = await User.insertMany([
     { name: 'Dr. Alice', email: 'doctor@example.com', password: 'password123', designation: 'doctor', is_admin: true },
     { name: 'Bob Paravet', email: 'paravet@example.com', password: 'password123', designation: 'paravet', is_admin: false },
   ])

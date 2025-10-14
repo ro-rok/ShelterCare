@@ -33,12 +33,12 @@ export async function POST(req: NextRequest) {
       if (d.bloodTest?.required) {
         const last = d.bloodTest?.lastReportDate ? new Date(d.bloodTest.lastReportDate) : null
         const days = last ? Math.floor((Date.now() - last.getTime()) / 86400000) : 999
-        if (days >= 3) messages.push(buildBloodTestReminder(d as any, days))
+        if (days >= 3) messages.push(buildBloodTestReminder(d, days))
       }
     }
   }
 
-  const results = [] as any[]
+  const results: unknown[] = []
   for (const message of messages) {
     const r = await sendWhatsAppMessage(target, message)
     results.push(r)

@@ -24,9 +24,10 @@ export async function POST(req: NextRequest) {
   const buffer = Buffer.from(arrayBuffer)
 
   try {
-    const uploaded = await new Promise<any>((resolve, reject) => {
+    const uploaded = await new Promise<{ secure_url: string }>((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream({ resource_type: 'raw', folder: 'sheltercare/reports' }, (err, result) => {
         if (err) return reject(err)
+        if (!result) return reject(new Error('Upload failed'))
         resolve(result)
       })
       stream.end(buffer)
@@ -38,8 +39,9 @@ export async function POST(req: NextRequest) {
       uploadedAt: new Date()
     }
     return NextResponse.json(payload)
-  } catch (e: any) {
-    return NextResponse.json({ message: e.message || 'Upload failed' }, { status: 500 })
+  } catch (e: unknown) {
+    const error = e as Error
+    return NextResponse.json({ message: error.message || 'Upload failed' }, { status: 500 })
   }
 }
 

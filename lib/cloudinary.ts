@@ -1,10 +1,10 @@
 import { v2 as cloudinary } from 'cloudinary'
 
 // Prefer CLOUDINARY_URL if provided, otherwise use discrete keys
-const { CLOUDINARY_URL, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env as any
+const { CLOUDINARY_URL, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env
 
 if (CLOUDINARY_URL) {
-  cloudinary.config({ cloudinary_url: CLOUDINARY_URL, secure: true } as any)
+  cloudinary.config({ cloudinary_url: CLOUDINARY_URL, secure: true })
 } else {
   if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
     console.warn('Cloudinary env vars not fully set. Uploads will fail until configured.')

@@ -8,28 +8,28 @@ import EditDogForm from '@/components/EditDogForm'
 import toast from 'react-hot-toast'
 import AnalyticsBar from '@/components/AnalyticsBar'
 import ExportCSVButton from '@/components/ExportCSVButton'
+import Image from 'next/image'
+import type { DogDocument } from '@/models/Dog'
 
-type ApiList = { items: any[], total: number, page: number, pages: number }
+type ApiList = { items: DogDocument[], total: number, page: number, pages: number }
 
 export default function DogsPage() {
   const [view, setView] = useState<'card'|'table'>('card')
   const [filters, setFilters] = useState<Filters>({})
-  const [sort, setSort] = useState('severity:desc,admissionDate:desc')
   const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(12)
   const [data, setData] = useState<ApiList | null>(null)
   const [loading, setLoading] = useState(false)
-  const [selected, setSelected] = useState<any | null>(null)
+  const [selected, setSelected] = useState<DogDocument | null>(null)
   const [mode, setMode] = useState<'view'|'edit'>('view')
 
   const queryString = useMemo(() => {
     const p = new URLSearchParams()
     Object.entries(filters).forEach(([k,v]) => { if (v) p.set(k,String(v)) })
-    p.set('sort', sort)
+    p.set('sort', 'severity:desc,admissionDate:desc')
     p.set('page', String(page))
-    p.set('limit', String(limit))
+    p.set('limit', '12')
     return p.toString()
-  }, [filters, sort, page, limit])
+  }, [filters, page])
 
   useEffect(() => {
     const load = async () => {
@@ -39,8 +39,9 @@ export default function DogsPage() {
         const json = await res.json()
         if (!res.ok) throw new Error(json.message || 'Failed to load')
         setData(json)
-      } catch (e: any) {
-        toast.error(e.message || 'Error')
+      } catch (e: unknown) {
+        const error = e as Error
+        toast.error(error.message || 'Error')
       } finally {
         setLoading(false)
       }
@@ -68,7 +69,7 @@ export default function DogsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Dogs</h1>
         <div className="flex items-center gap-2">
-          <select value={view} onChange={e => setView(e.target.value as any)} className="rounded-md border bg-transparent px-2 py-1 text-sm border-gray-200 dark:border-gray-800">
+          <select value={view} onChange={e => setView(e.target.value as 'card'|'table')} className="rounded-md border bg-transparent px-2 py-1 text-sm border-gray-200 dark:border-gray-800">
             <option value="card">Card View</option>
             <option value="table">Table View</option>
           </select>
@@ -90,7 +91,7 @@ export default function DogsPage() {
           {view === 'card' ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               {data.items.map((d) => (
-                <DogCard key={d._id} dog={d} onView={() => { setSelected(d); setMode('view') }} onEdit={() => { setSelected(d); setMode('edit') }} onDelete={() => remove(d._id)} />
+                <DogCard key={String(d._id)} dog={d} onView={() => { setSelected(d); setMode('view') }} onEdit={() => { setSelected(d); setMode('edit') }} onDelete={() => remove(String(d._id))} />
               ))}
             </div>
           ) : (
@@ -132,7 +133,7 @@ export default function DogsPage() {
                   <div className="text-gray-500 mb-1">Prescription Images</div>
                   <div className="grid grid-cols-2 gap-2">
                     {selected.prescriptionImages.map((url: string, i: number) => (
-                      <img key={i} src={url} alt={`Prescription ${i+1}`} className="w-full h-40 object-contain bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-800" />
+                      <Image key={i} src={url} alt={`Prescription ${i+1}`} width={400} height={160} className="w-full h-40 object-contain bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-800" />
                     ))}
                   </div>
                 </div>

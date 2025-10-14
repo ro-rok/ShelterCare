@@ -3,7 +3,7 @@ import { connectDB, isMockMode } from '@/lib/db'
 import Dog from '@/models/Dog'
 import { mockApi } from '@/lib/mockData'
 
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   try {
     // Use mock data if MongoDB is not available
     if (isMockMode()) {

@@ -1,8 +1,10 @@
 'use client'
 
-function toCSV(rows: any[]) {
+import type { DogDocument } from '@/models/Dog'
+
+function toCSV(rows: DogDocument[]) {
   const fields = ['name','severity','generalCondition','admissionDate','surgeryTime','pickupLocality']
-  const esc = (v: any) => {
+  const esc = (v: unknown) => {
     const s = v == null ? '' : String(v)
     const needsQuote = /[",\n]/.test(s)
     const q = s.replace(/"/g, '""')
@@ -23,7 +25,7 @@ function toCSV(rows: any[]) {
   return [header, ...lines].join('\n')
 }
 
-export default function ExportCSVButton({ rows }: { rows: any[] }) {
+export default function ExportCSVButton({ rows }: { rows: DogDocument[] }) {
   const onClick = () => {
     const csv = toCSV(rows)
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })

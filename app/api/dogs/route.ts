@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
   const q = searchParams.get('q') || undefined
   const sort = searchParams.get('sort') || 'createdAt:desc' // e.g., severity:desc,admissionDate:asc
 
-  const query: any = {}
+  const query: Record<string, any> = {}
   if (condition) query.generalCondition = { $in: [condition] }
   if (severity) query.severity = severity
   if (reporter) query['reporter.name'] = new RegExp(reporter, 'i')
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
     ]
   }
 
-  const sortSpec: any = {}
+  const sortSpec: Record<string, 1 | -1> = {}
   for (const token of sort.split(',')) {
     const [field, dir = 'asc'] = token.split(':')
     sortSpec[field] = dir === 'desc' ? -1 : 1

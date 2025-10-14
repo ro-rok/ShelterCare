@@ -21,8 +21,9 @@ export default function PdfUpload({ onUploaded, label = 'Upload PDF' }: { onUplo
       if (!res.ok) throw new Error(json.message || 'Upload failed')
       onUploaded({ ...json, uploadedAt: json.uploadedAt })
       toast.success('Uploaded')
-    } catch (e: any) {
-      toast.error(e.message || 'Upload failed')
+    } catch (e: unknown) {
+      const error = e as Error
+      toast.error(error.message || 'Upload failed')
     } finally {
       setLoading(false)
       if (inputRef.current) inputRef.current.value = ''

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 
 export default function Header() {
   const pathname = usePathname()
-  const [user, setUser] = useState<any | null>(null)
+  const [user, setUser] = useState<{ name: string; is_admin: boolean } | null>(null)
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement | null>(null)
 
@@ -25,7 +25,7 @@ export default function Header() {
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as any)) setOpen(false)
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false)
     }
     document.addEventListener('click', onClick)
     return () => document.removeEventListener('click', onClick)

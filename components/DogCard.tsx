@@ -1,9 +1,10 @@
 import Image from 'next/image'
 import dayjs from 'dayjs'
+import type { DogDocument } from '@/models/Dog'
 
-export type Dog = any
+export type Dog = DogDocument
 
-export default function DogCard({ dog, onView, onEdit, onDelete }: { dog: Dog, onView: () => void, onEdit: () => void, onDelete: () => void }) {
+export default function DogCard({ dog, onView, onEdit }: { dog: Dog, onView: () => void, onEdit: () => void, onDelete?: () => void }) {
   const color = dog.severity === 'High' ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800' : dog.severity === 'Moderate' ? 'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-800' : 'bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800'
   const daysSince = dog.admissionDate ? dayjs().diff(dayjs(dog.admissionDate), 'day') : undefined
   const img = dog.photos?.[0]

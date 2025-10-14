@@ -21,8 +21,9 @@ export default function NewParavetPage() {
       if (!res.ok) throw new Error(json.message || 'Failed to create paravet')
       toast.success('Paravet added')
       setName(''); setEmail(''); setPassword('')
-    } catch (e: any) {
-      toast.error(e?.message || 'Error')
+    } catch (e: unknown) {
+      const error = e as Error
+      toast.error(error?.message || 'Error')
     } finally {
       setLoading(false)
     }

@@ -3,10 +3,12 @@ import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import UploadButton from './UploadButton'
 import PdfUpload from './PdfUpload'
+import Image from 'next/image'
+import type { DogDocument } from '@/models/Dog'
 
-export default function EditDogForm({ dog, onSaved, onClose }: { dog: any, onSaved: (updated: any)=>void, onClose?: () => void }) {
-  const [user, setUser] = useState<any | null>(null)
-  const [data, setData] = useState<any>(dog)
+export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocument, onSaved: (updated: DogDocument)=>void, onClose?: () => void }) {
+  const [user, setUser] = useState<{ designation: string; is_admin: boolean } | null>(null)
+  const [data, setData] = useState<DogDocument>(dog)
   const isDoctor = user?.designation === 'doctor'
 
   useEffect(() => { setData(dog) }, [dog])
@@ -19,8 +21,7 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: any, onSav
     load()
   }, [])
 
-  const set = (k: string, v: any) => setData((prev: any) => ({ ...prev, [k]: v }))
-  const setNested = (k: string, sub: string, v: any) => setData((prev: any) => ({ ...prev, [k]: { ...(prev?.[k]||{}), [sub]: v } }))
+  const set = (k: keyof DogDocument, v: unknown) => setData((prev: DogDocument) => ({ ...prev.toObject(), [k]: v } as DogDocument))
 
   const conditions = useMemo(() => [
     'CKD','Liver Failure','Maggot Infestation','Heart Problem','Pneumonia','Bite Wound','Hip Dysplasia','Parvo','Distemper',
@@ -31,7 +32,7 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: any, onSav
     e.preventDefault()
     try {
       // Build payload according to role
-      const payload: any = {}
+      const payload: Record<string, any> = {}
       // Allow both doctors and paravets to update prescription images
       if (Array.isArray(data.prescriptionImages)) payload.prescriptionImages = data.prescriptionImages
       if (isDoctor) {
@@ -49,8 +50,9 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: any, onSav
       if (!res.ok) throw new Error(json.message || 'Update failed')
       toast.success('Saved')
       onSaved(json)
-    } catch (e: any) {
-      toast.error(e?.message || 'Error')
+    } catch (e: unknown) {
+      const error = e as Error
+      toast.error(error?.message || 'Error')
     }
   }
 
@@ -104,7 +106,7 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: any, onSav
           <div className="text-xs text-gray-500 mb-2">Photos</div>
           <div className="grid grid-cols-3 gap-2">
             {data.photos.map((u: string, i: number) => (
-              <img key={i} src={u} alt="photo" className="h-20 w-full object-cover rounded border border-gray-200 dark:border-gray-800" />
+              <Image key={i} src={u} alt="photo" width={200} height={80} className="h-20 w-full object-cover rounded border border-gray-200 dark:border-gray-800" />
             ))}
           </div>
         </div>
@@ -114,11 +116,11 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: any, onSav
       <div className="grid gap-3 md:grid-cols-2">
         <div>
           <label className="block text-xs text-gray-500">Last Feeding Before Surgery</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastFeedingTime || ''} onChange={e => set('lastFeedingTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastFeedingTime ? (typeof data.lastFeedingTime === 'string' ? data.lastFeedingTime : data.lastFeedingTime.toISOString().slice(0,16)) : ''} onChange={e => set('lastFeedingTime', e.target.value)} />
         </div>
         <div>
           <label className="block text-xs text-gray-500">Last Drip Date/Time</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastDripTime || ''} onChange={e => set('lastDripTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastDripTime ? (typeof data.lastDripTime === 'string' ? data.lastDripTime : data.lastDripTime.toISOString().slice(0,16)) : ''} onChange={e => set('lastDripTime', e.target.value)} />
         </div>
       </div>
 
@@ -163,12 +165,12 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: any, onSav
             <div className="space-y-2">
               <div className="text-xs text-gray-500">Reports</div>
               <div className="flex flex-wrap gap-2">
-                {(data.bloodTest?.reports||[]).map((r: any, idx: number) => (
+                {(data.bloodTest?.reports||[]).map((r, idx: number) => (
                   <a key={idx} href={r.url} target="_blank" rel="noreferrer" className="px-2 py-1 text-xs rounded border border-gray-200 dark:border-gray-800">{r.filename}</a>
                 ))}
               </div>
               {isDoctor && (
-                <PdfUpload onUploaded={(r: any)=> set('bloodTest', { ...(data.bloodTest||{}), reports: [ ...(data.bloodTest?.reports||[]), r ] })} />
+                <PdfUpload onUploaded={(r)=> set('bloodTest', { ...(data.bloodTest||{}), reports: [ ...(data.bloodTest?.reports||[]), r ] })} />
               )}
             </div>
           </div>
@@ -180,7 +182,7 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: any, onSav
         <div className="flex flex-wrap gap-2 mb-2">
           {(data.prescriptionImages || []).map((url: string, i: number) => (
             <div key={i} className="flex items-center gap-2 border rounded p-2 border-gray-200 dark:border-gray-800">
-              <img src={url} alt="Prescription" className="h-16 w-16 object-cover rounded" />
+              <Image src={url} alt="Prescription" width={64} height={64} className="h-16 w-16 object-cover rounded" />
               <div className="flex-1 min-w-0">
                 <a href={url} target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline truncate block">
                   {url.split('/').pop()}

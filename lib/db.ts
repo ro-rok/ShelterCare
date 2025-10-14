@@ -2,10 +2,15 @@ import mongoose from 'mongoose'
 
 const MONGODB_URI = process.env.MONGODB_URI as string
 
-let cached = (global as any)._mongoose
+interface CachedConnection {
+  conn: mongoose.Connection | null
+  promise: Promise<mongoose.Connection | null> | null
+}
+
+let cached = (global as unknown as Record<string, CachedConnection>)._mongoose
 
 if (!cached) {
-  cached = (global as any)._mongoose = { conn: null as mongoose.Connection | null, promise: null as Promise<mongoose.Connection> | null }
+  cached = (global as unknown as Record<string, CachedConnection>)._mongoose = { conn: null, promise: null }
 }
 
 export async function connectDB(): Promise<mongoose.Connection | null> {

@@ -9,19 +9,19 @@ import AnalyticsBar from '@/components/AnalyticsBar'
 import ExportCSVButton from '@/components/ExportCSVButton'
 import toast from 'react-hot-toast'
 import AuthGuard from '@/components/AuthGuard'
+import Image from 'next/image'
+import type { DogDocument } from '@/models/Dog'
 
-type ApiList = { items: any[], total: number, page: number, pages: number }
+type ApiList = { items: DogDocument[], total: number, page: number, pages: number }
 
 export default function HomePage() {
   const [mounted, setMounted] = useState(false)
   const [view, setView] = useState<'card'|'table'>('card')
-  const [filters, setFilters] = useState<Filters>({ status: 'active' as any })
-  const [sort, setSort] = useState('severity:desc,admissionDate:desc')
+  const [filters, setFilters] = useState<Filters>({ status: 'active' })
   const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(12)
   const [data, setData] = useState<ApiList | null>(null)
   const [loading, setLoading] = useState(false)
-  const [selected, setSelected] = useState<any | null>(null)
+  const [selected, setSelected] = useState<DogDocument | null>(null)
   const [mode, setMode] = useState<'view'|'edit'>('view')
 
   useEffect(() => {
@@ -31,11 +31,11 @@ export default function HomePage() {
   const queryString = useMemo(() => {
     const p = new URLSearchParams()
     Object.entries(filters).forEach(([k,v]) => { if (v) p.set(k,String(v)) })
-    p.set('sort', sort)
+    p.set('sort', 'severity:desc,admissionDate:desc')
     p.set('page', String(page))
-    p.set('limit', String(limit))
+    p.set('limit', '12')
     return p.toString()
-  }, [filters, sort, page, limit])
+  }, [filters, page])
 
   useEffect(() => {
     const load = async () => {
@@ -45,8 +45,9 @@ export default function HomePage() {
         const json = await res.json()
         if (!res.ok) throw new Error(json.message || 'Failed to load')
         setData(json)
-      } catch (e: any) {
-        toast.error(e.message || 'Error')
+      } catch (e: unknown) {
+        const error = e as Error
+        toast.error(error.message || 'Error')
       } finally {
         setLoading(false)
       }
@@ -84,7 +85,7 @@ export default function HomePage() {
         </div>
         <AuthGuard allowAnonymous>
           <div className="flex items-center gap-3">
-            <select value={view} onChange={e => setView(e.target.value as any)} className="rounded-md border bg-transparent px-3 py-2 text-sm border-gray-200 dark:border-gray-800">
+            <select value={view} onChange={e => setView(e.target.value as 'card'|'table')} className="rounded-md border bg-transparent px-3 py-2 text-sm border-gray-200 dark:border-gray-800">
               <option value="card">Card View</option>
               <option value="table">Table View</option>
             </select>
@@ -110,7 +111,7 @@ export default function HomePage() {
           {view === 'card' ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               {data.items.map((d) => (
-                <DogCard key={d._id} dog={d} onView={() => { setSelected(d); setMode('view') }} onEdit={() => { setSelected(d); setMode('edit') }} onDelete={() => {}} />
+                <DogCard key={String(d._id)} dog={d} onView={() => { setSelected(d); setMode('view') }} onEdit={() => { setSelected(d); setMode('edit') }} onDelete={() => {}} />
               ))}
             </div>
           ) : (
@@ -150,7 +151,7 @@ export default function HomePage() {
                   <h3 className="text-lg font-semibold mb-3">Photos</h3>
                   <div className="grid grid-cols-2 gap-3">
                     {selected.photos.slice(0, 4).map((photo: string, index: number) => (
-                      <img key={index} src={photo} alt={`${selected.name} photo ${index + 1}`} className="w-full h-32 object-cover rounded-lg border border-gray-200 dark:border-gray-800" />
+                      <Image key={index} src={photo} alt={`${selected.name} photo ${index + 1}`} width={200} height={128} className="w-full h-32 object-cover rounded-lg border border-gray-200 dark:border-gray-800" />
                     ))}
                   </div>
                 </div>
@@ -160,7 +161,7 @@ export default function HomePage() {
                   <h3 className="text-lg font-semibold mb-3">Prescription Images</h3>
                   <div className="grid grid-cols-2 gap-3">
                     {selected.prescriptionImages.map((url: string, i: number) => (
-                      <img key={i} src={url} alt={`Prescription ${i+1}`} className="w-full h-64 object-contain bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-800" />
+                      <Image key={i} src={url} alt={`Prescription ${i+1}`} width={300} height={256} className="w-full h-64 object-contain bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-800" />
                     ))}
                   </div>
                 </div>
@@ -169,7 +170,7 @@ export default function HomePage() {
                 <div>
                   <h3 className="text-lg font-semibold mb-3">Blood Test Reports</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {selected.bloodTest.reports.map((r: any, index: number) => (
+                    {selected.bloodTest.reports.map((r, index: number) => (
                       <div key={index} className="border rounded-lg overflow-hidden border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800">
                         <div className="p-3">
                           <div className="flex items-center gap-2 mb-2">
