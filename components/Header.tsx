@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import ThemeToggle from './ThemeToggle'
 import { useEffect, useRef, useState } from 'react'
@@ -40,12 +41,16 @@ export default function Header() {
     <header className="sticky top-0 z-40 w-full border-b bg-white/95 backdrop-blur-md dark:bg-gray-950/95 border-gray-200 dark:border-gray-800 shadow-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
         <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2 text-xl font-bold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
-            <div className="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">SC</span>
-            </div>
-            ShelterCare
-          </Link>
+            <Link href="/" className="flex items-center gap-3 text-xl font-bold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
+              <Image 
+                src="/Favicon.png" 
+                alt="ShelterCare Logo" 
+                width={40} 
+                height={40} 
+                className="rounded-full border border-black/20 dark:border-white/20"
+              />
+              ShelterCare
+            </Link>
           <nav className="hidden md:flex items-center gap-6 text-sm">
             <Link 
               href="/" 

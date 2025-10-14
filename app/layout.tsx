@@ -1,12 +1,18 @@
 import './globals.css'
 import type { Metadata } from 'next'
 import Header from '@/components/Header'
+import Footer from '@/components/Footer'
 import ToastProvider from '@/components/ToastProvider'
 import ClientOnly from '@/components/ClientOnly'
 
 export const metadata: Metadata = {
   title: 'ShelterCare',
   description: 'Dog shelter management for medical records and treatments',
+  icons: {
+    icon: '/Favicon.png',
+    shortcut: '/Favicon.png',
+    apple: '/Favicon.png',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -27,11 +33,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="min-h-screen bg-white text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100">
+      <body className="min-h-screen bg-white text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100 flex flex-col">
         <ClientOnly>
           <Header />
           <ToastProvider />
-          {children}
+          <main className="flex-1">
+            {children}
+          </main>
+          <Footer />
         </ClientOnly>
       </body>
     </html>
