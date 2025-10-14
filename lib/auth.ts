@@ -25,9 +25,10 @@ export function verifyJwt(token: string): JwtUser | null {
   }
 }
 
-export function setSessionCookie(token: string) {
+export async function setSessionCookie(token: string) {
   const isProd = process.env.NODE_ENV === 'production'
-  cookies().set(COOKIE_NAME, token, {
+  const cookieStore = await cookies()
+  cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: isProd,
@@ -36,12 +37,14 @@ export function setSessionCookie(token: string) {
   })
 }
 
-export function clearSessionCookie() {
-  cookies().set(COOKIE_NAME, '', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV==='production', path: '/', maxAge: 0 })
+export async function clearSessionCookie() {
+  const cookieStore = await cookies()
+  cookieStore.set(COOKIE_NAME, '', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV==='production', path: '/', maxAge: 0 })
 }
 
-export function getSessionUser(): JwtUser | null {
-  const token = cookies().get(COOKIE_NAME)?.value
+export async function getSessionUser(): Promise<JwtUser | null> {
+  const cookieStore = await cookies()
+  const token = cookieStore.get(COOKIE_NAME)?.value
   if (!token) return null
   return verifyJwt(token)
 }

@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   if (!ok) return NextResponse.json({ message: 'Invalid email or password' }, { status: 401 })
 
   const token = signJwt({ _id: String(user._id), name: user.name, email: user.email, designation: user.designation, is_admin: user.is_admin })
-  setSessionCookie(token)
+  await setSessionCookie(token)
   return NextResponse.json({ user: { _id: user._id, name: user.name, email: user.email, designation: user.designation, is_admin: user.is_admin } })
 }
 
