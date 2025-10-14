@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
 
   const condition = searchParams.get('condition') || undefined
   const severity = searchParams.get('severity') || undefined
+  const status = searchParams.get('status') || undefined // active|released|deceased
   const reporter = searchParams.get('reporter') || undefined
   const vaccination = searchParams.get('vaccination') || undefined // known|unknown
   const admissionFrom = searchParams.get('admissionFrom') || undefined
@@ -44,6 +45,7 @@ export async function GET(req: NextRequest) {
   const query: Record<string, any> = {}
   if (condition) query.generalCondition = { $in: [condition] }
   if (severity) query.severity = severity
+  if (status) query.status = status
   if (reporter) query['reporter.name'] = new RegExp(reporter, 'i')
   if (vaccination === 'known') query['vaccination.known'] = true
   if (vaccination === 'unknown') query['vaccination.known'] = false

@@ -86,7 +86,7 @@ export default function HomePage() {
         </div>
         <AuthGuard allowAnonymous>
           <div className="flex items-center gap-3">
-            <select value={view} onChange={e => setView(e.target.value as 'card'|'table')} className="rounded-md border bg-transparent px-3 py-2 text-sm border-gray-200 dark:border-gray-800">
+            <select value={view} onChange={e => setView(e.target.value as 'card'|'table')} className="rounded-md border px-3 py-2 text-sm border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">
               <option value="card">Card View</option>
               <option value="table">Table View</option>
             </select>

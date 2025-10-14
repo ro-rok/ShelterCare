@@ -16,7 +16,7 @@ type ApiList = { items: DogDocument[], total: number, page: number, pages: numbe
 
 export default function DogsPage() {
   const [view, setView] = useState<'card'|'table'>('card')
-  const [filters, setFilters] = useState<Filters>({})
+  const [filters, setFilters] = useState<Filters>({ status: 'active' })
   const [page, setPage] = useState(1)
   const [data, setData] = useState<ApiList | null>(null)
   const [loading, setLoading] = useState(false)
@@ -70,7 +70,7 @@ export default function DogsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Dogs</h1>
         <div className="flex items-center gap-2">
-          <select value={view} onChange={e => setView(e.target.value as 'card'|'table')} className="rounded-md border bg-transparent px-2 py-1 text-sm border-gray-200 dark:border-gray-800">
+          <select value={view} onChange={e => setView(e.target.value as 'card'|'table')} className="rounded-md border px-2 py-1 text-sm border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">
             <option value="card">Card View</option>
             <option value="table">Table View</option>
           </select>
