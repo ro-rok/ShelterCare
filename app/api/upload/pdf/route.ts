@@ -3,6 +3,15 @@ import { cloudinary } from '@/lib/cloudinary'
 
 export const runtime = 'nodejs'
 
+// Configure body size limit for this route
+export const config = {
+  api: {
+    bodyParser: {
+      sizeLimit: '10mb',
+    },
+  },
+}
+
 export async function POST(req: NextRequest) {
   const contentType = req.headers.get('content-type') || ''
   if (!contentType.includes('multipart/form-data')) {

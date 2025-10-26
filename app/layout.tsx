@@ -5,6 +5,8 @@ import Footer from '@/components/Footer'
 import ToastProvider from '@/components/ToastProvider'
 import LoadingProvider from '@/components/LoadingProvider'
 import ClientOnly from '@/components/ClientOnly'
+import { SpeedInsights } from '@vercel/speed-insights/next'
+import { Analytics } from '@vercel/analytics/react'
 
 export const metadata: Metadata = {
   title: 'ShelterCare',
@@ -45,6 +47,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Footer />
           </LoadingProvider>
         </ClientOnly>
+        <SpeedInsights />
+        <Analytics />
       </body>
     </html>
   )

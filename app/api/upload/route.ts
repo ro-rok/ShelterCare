@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cloudinary } from '@/lib/cloudinary'
 
+// Configure body size limit for this route
+export const config = {
+  api: {
+    bodyParser: {
+      sizeLimit: '10mb',
+    },
+  },
+}
+
 // Placeholder images for mock mode
 const placeholderImages = [
   'https://images.unsplash.com/photo-1552053831-71594a27632d?w=400',
