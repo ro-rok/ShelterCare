@@ -184,8 +184,10 @@ export default function HomePage() {
                 <div>
                   <h3 className="text-lg font-semibold mb-3">Photos</h3>
                   <div className="grid grid-cols-2 gap-3">
-                    {selected.photos.slice(0, 4).map((photo: string, index: number) => (
-                      <Image key={index} src={photo} alt={`${selected.name} photo ${index + 1}`} width={200} height={128} className="w-full h-32 object-cover rounded-lg border border-gray-200 dark:border-gray-800" />
+                    {selected.photos.map((photo: string, index: number) => (
+                      <a key={index} href={photo} target="_blank" rel="noreferrer" className="cursor-pointer hover:opacity-80 transition-opacity">
+                        <Image src={photo} alt={`${selected.name} photo ${index + 1}`} width={200} height={200} className="w-full h-48 object-cover rounded-lg border border-gray-200 dark:border-gray-800" />
+                      </a>
                     ))}
                   </div>
                 </div>
@@ -238,11 +240,21 @@ export default function HomePage() {
                     <div><span className="font-medium">Feeder/Caretaker:</span> {selected.feederName || '—'}</div>
                     <div><span className="font-medium">Contact:</span> {selected.feederContact || '—'}</div>
                     <div><span className="font-medium">Pickup Cab/Driver:</span> {selected.pickupCabDriver || '—'}</div>
+                    <div><span className="font-medium">Kennel/Cluster:</span> {selected.kennelCluster || '—'}</div>
                   </>
                 ) : (
                   <>
                     <div><span className="font-medium">Reporter:</span> {selected.reporter?.name || '—'}</div>
                     <div><span className="font-medium">Contact:</span> {selected.reporter?.contact || '—'}</div>
+                  </>
+                )}
+                {selected.releaseDate && (
+                  <div><span className="font-medium">Release Date:</span> {new Date(selected.releaseDate).toLocaleDateString()}</div>
+                )}
+                {selected.status === 'deceased' && selected.deceased?.date && (
+                  <>
+                    <div><span className="font-medium">Date of Death:</span> {new Date(selected.deceased.date).toLocaleDateString()}</div>
+                    <div className="col-span-2"><span className="font-medium">Cause of Death:</span> {selected.deceased.cause || '—'}</div>
                   </>
                 )}
               </div>

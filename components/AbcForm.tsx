@@ -128,10 +128,6 @@ export default function AbcForm({ initial, onSaved }: { initial?: Partial<FormDo
             <label className="flex items-center gap-2"><input type="radio" checked={data.gender==='female'} onChange={() => set('gender','female')} /> Female</label>
           </div>
         </div>
-        <div>
-          <label className="block text-sm font-medium">Identification Mark</label>
-          <input className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.identificationMark || ''} onChange={e => set('identificationMark', e.target.value)} />
-        </div>
         <div className="md:col-span-2">
           <label className="block text-sm font-medium mb-2">Photos *</label>
           <div className="flex flex-wrap items-center gap-3">

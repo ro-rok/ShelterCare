@@ -40,7 +40,7 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
 
   const conditions = useMemo(() => [
     'CKD','Liver Failure','Maggot Infestation','Heart Problem','Pneumonia','Bite Wound','Hip Dysplasia','Parvo','Distemper',
-    'TVT','Mammary Tumor','Aural Fracture','Fracture','ABC'
+    'TVT','Mammary Tumor','Aural Fracture','Fracture'
   ], [])
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -56,6 +56,8 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
         if (data.bloodTest) payload.bloodTest = data.bloodTest
         // Allow doctors to update vaccination date for ABC dogs
         if ('vaccinationDate' in data) payload.vaccinationDate = data.vaccinationDate
+        // Allow doctors to update severity
+        if ('severity' in data) payload.severity = data.severity
       } else {
         // paravet can only edit drip and feeding times
       }
@@ -67,6 +69,8 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
       if (!res.ok) throw new Error(json.message || 'Update failed')
       toast.success('Saved')
       onSaved(json)
+      // Close modal after successful save
+      if (onClose) onClose()
     } catch (e: unknown) {
       const error = e as Error
       toast.error(error?.message || 'Error')
@@ -123,7 +127,9 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
           <div className="text-xs text-gray-500 mb-2">Photos</div>
           <div className="grid grid-cols-3 gap-2">
             {data.photos.map((u: string, i: number) => (
-              <Image key={i} src={u} alt="photo" width={200} height={80} className="h-20 w-full object-cover rounded border border-gray-200 dark:border-gray-800" />
+              <a key={i} href={u} target="_blank" rel="noreferrer" className="cursor-pointer hover:opacity-80 transition-opacity">
+                <Image src={u} alt="photo" width={200} height={200} className="h-48 w-full object-cover rounded border border-gray-200 dark:border-gray-800" />
+              </a>
             ))}
           </div>
         </div>
@@ -164,6 +170,15 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
           </div>
         </div>
       )}
+
+      <div>
+        <label className="block text-xs text-gray-500">Severity</label>
+        <select className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.severity || 'Low'} onChange={e => set('severity', e.target.value)}>
+          <option value="Low">Low</option>
+          <option value="Moderate">Moderate</option>
+          <option value="High">High</option>
+        </select>
+      </div>
 
       {/* Show vaccination date field for ABC dogs */}
       {data.caseType === 'abc' && (

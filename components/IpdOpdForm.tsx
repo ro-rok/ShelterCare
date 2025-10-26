@@ -231,6 +231,14 @@ export default function IpdOpdForm({ initial, onSaved }: { initial?: Partial<For
             })}
           </div>
         </div>
+        <div>
+          <label className="block text-sm font-medium">Severity *</label>
+          <select required className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.severity || 'Low'} onChange={e => set('severity', e.target.value)}>
+            <option value="Low">Low</option>
+            <option value="Moderate">Moderate</option>
+            <option value="High">High</option>
+          </select>
+        </div>
         <div className="md:col-span-2">
           <label className="block text-sm font-medium">Remarks {user?.designation==='paravet' && <span className="text-xs text-gray-500">(Doctor only)</span>}</label>
           <textarea rows={3} disabled={user?.designation==='paravet'} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={data.remarks || ''} onChange={e => set('remarks', e.target.value)} placeholder={user?.designation==='paravet' ? 'Only doctors can add remarks' : ''} />

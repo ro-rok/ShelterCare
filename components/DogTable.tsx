@@ -27,7 +27,6 @@ export default function DogTable({ items, onView, onEdit }: { items: DogDocument
               <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Vaccination</th>
               <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Blood Test</th>
               <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Status</th>
-              <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Remarks Pending</th>
               <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Admission</th>
               <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Surgery</th>
               <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Release</th>
@@ -103,13 +102,6 @@ export default function DogTable({ items, onView, onEdit }: { items: DogDocument
                   <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${d.status==='released' ? 'text-green-600 bg-green-50 dark:text-green-400 dark:bg-green-900/30' : d.status==='deceased' ? 'text-gray-600 bg-gray-50 dark:text-gray-400 dark:bg-gray-900/30' : 'text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/30'}`}>
                     {d.status ? d.status.charAt(0).toUpperCase()+d.status.slice(1) : 'Active'}
                   </span>
-                </td>
-                <td className="px-2 py-2">
-                  {d.remarksPending ? (
-                    <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-900/30">Pending</span>
-                  ) : (
-                    <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full text-green-700 bg-green-50 dark:text-green-300 dark:bg-green-900/30">Done</span>
-                  )}
                 </td>
                 <td className="px-2 py-2 text-gray-600 dark:text-gray-300">
                   {d.admissionDate ? dayjs(d.admissionDate).format('DD/MM') : '—'}

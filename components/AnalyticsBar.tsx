@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 
 export default function AnalyticsBar() {
-  const [stats, setStats] = useState<{ total: number, severe: number, recovered: number, pendingRemarks?: number, abcSuccess?: number } | null>(null)
+  const [stats, setStats] = useState<{ total: number, severe: number, recovered: number, abcSuccess?: number } | null>(null)
   const [loading, setLoading] = useState(true)
   
   useEffect(() => {
@@ -47,14 +47,6 @@ export default function AnalyticsBar() {
       textColor: 'text-green-600 dark:text-green-400'
     },
     {
-      key: 'Pending Remarks',
-      value: stats?.pendingRemarks ?? 0,
-      icon: '📝',
-      color: 'from-amber-500 to-amber-600',
-      bgColor: 'bg-amber-50 dark:bg-amber-900/20',
-      textColor: 'text-amber-600 dark:text-amber-400'
-    },
-    {
       key: 'ABC Success',
       value: stats?.abcSuccess ?? 0,
       icon: '🐾',
@@ -65,7 +57,7 @@ export default function AnalyticsBar() {
   ]
 
   return (
-    <div className="grid grid-cols-4 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="grid grid-cols-4 gap-2 sm:grid-cols-2 lg:grid-cols-4">
       {cards.map((card, index) => (
         <div
           key={card.key}

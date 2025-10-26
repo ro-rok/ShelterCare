@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import IpdOpdForm from '@/components/IpdOpdForm'
 import AbcForm from '@/components/AbcForm'
 import Modal from '@/components/Modal'
@@ -7,8 +8,17 @@ import Image from 'next/image'
 import type { DogDocument } from '@/models/Dog'
 
 export default function AdmitPage() {
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState<'ipd-opd' | 'abc'>('ipd-opd')
   const [created, setCreated] = useState<DogDocument | null>(null)
+
+  const handleSaved = (dog: DogDocument) => {
+    setCreated(dog)
+    // Navigate to dashboard after 2 seconds
+    setTimeout(() => {
+      router.push('/')
+    }, 2000)
+  }
 
   return (
     <main className="mx-auto max-w-4xl p-6 page-transition">
@@ -42,9 +52,9 @@ export default function AdmitPage() {
 
       {/* Tab Content */}
       {activeTab === 'ipd-opd' ? (
-        <IpdOpdForm onSaved={setCreated} />
+        <IpdOpdForm onSaved={handleSaved} />
       ) : (
-        <AbcForm onSaved={setCreated} />
+        <AbcForm onSaved={handleSaved} />
       )}
 
       <Modal open={!!created} onClose={()=> setCreated(null)} title="Prescription Preview">

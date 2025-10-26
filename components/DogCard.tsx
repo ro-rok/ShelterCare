@@ -31,9 +31,6 @@ export default function DogCard({ dog, onView, onEdit }: { dog: Dog, onView: () 
         <div className="flex items-center justify-between">
           <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">{displayName}</div>
           <div className="flex items-center gap-2">
-            {dog.remarksPending ? (
-              <span className="rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 px-2 py-0.5 text-xs">Pending Remarks</span>
-            ) : null}
             <span className={`rounded-full border px-3 py-1 text-xs font-medium ${color}`}>
               {dog.severity}
             </span>

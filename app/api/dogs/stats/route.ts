@@ -21,9 +21,8 @@ export async function GET(_req: NextRequest) {
     const total = await Dog.countDocuments({})
     const severe = await Dog.countDocuments({ severity: 'High', status: { $ne: 'deceased' } })
     const recovered = await Dog.countDocuments({ status: 'released' })
-    const pendingRemarks = await Dog.countDocuments({ remarksPending: true, status: 'active' })
     const abcSuccess = await Dog.countDocuments({ abcCase: true, status: 'released' })
-    return NextResponse.json({ total, severe, recovered, pendingRemarks, abcSuccess })
+    return NextResponse.json({ total, severe, recovered, abcSuccess })
   } catch (error) {
     console.error('Error fetching dog stats:', error)
     // Fallback to mock data on any error
