@@ -36,6 +36,7 @@ export default function AbcForm({ initial, onSaved }: { initial?: Partial<FormDo
     photos: [],
     pickupLocality: '',
     feederName: '',
+    feederContact: '',
     pickupCabDriver: '',
     kennelCluster: '',
     admissionDate: undefined,
@@ -117,10 +118,6 @@ export default function AbcForm({ initial, onSaved }: { initial?: Partial<FormDo
           <input required className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.tokenNumber || ''} onChange={e => set('tokenNumber', e.target.value)} />
         </div>
         <div>
-          <label className="block text-sm font-medium">Dog Name</label>
-          <input className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.name || ''} onChange={e => set('name', e.target.value)} />
-        </div>
-        <div>
           <label className="block text-sm font-medium">Age</label>
           <input type="number" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.age || ''} onChange={e => set('age', e.target.value ? Number(e.target.value) : undefined)} />
         </div>
@@ -147,6 +144,10 @@ export default function AbcForm({ initial, onSaved }: { initial?: Partial<FormDo
         <div>
           <label className="block text-sm font-medium">Name of Feeder/Caretaker *</label>
           <input required className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.feederName || ''} onChange={e => set('feederName', e.target.value)} />
+        </div>
+        <div>
+          <label className="block text-sm font-medium">Caretaker Contact Number *</label>
+          <input required className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.feederContact || ''} onChange={e => set('feederContact', e.target.value)} />
         </div>
         <div>
           <label className="block text-sm font-medium">Address/Pickup Area *</label>

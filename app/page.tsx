@@ -233,8 +233,18 @@ export default function HomePage() {
                 <div><span className="font-medium">Age:</span> {selected.age || '—'}</div>
                 <div><span className="font-medium">Gender:</span> {selected.gender ? selected.gender.charAt(0).toUpperCase() + selected.gender.slice(1) : '—'}</div>
                 <div><span className="font-medium">Pickup:</span> {selected.pickupLocality || '—'}</div>
-                <div><span className="font-medium">Reporter:</span> {selected.reporter?.name || '—'}</div>
-                <div><span className="font-medium">Contact:</span> {selected.reporter?.contact || '—'}</div>
+                {selected.caseType === 'abc' ? (
+                  <>
+                    <div><span className="font-medium">Feeder/Caretaker:</span> {selected.feederName || '—'}</div>
+                    <div><span className="font-medium">Contact:</span> {selected.feederContact || '—'}</div>
+                    <div><span className="font-medium">Pickup Cab/Driver:</span> {selected.pickupCabDriver || '—'}</div>
+                  </>
+                ) : (
+                  <>
+                    <div><span className="font-medium">Reporter:</span> {selected.reporter?.name || '—'}</div>
+                    <div><span className="font-medium">Contact:</span> {selected.reporter?.contact || '—'}</div>
+                  </>
+                )}
               </div>
               {selected.generalCondition && selected.generalCondition.length > 0 && (
                 <div>

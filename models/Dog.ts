@@ -73,6 +73,7 @@ export interface DogDocument extends mongoose.Document {
   caseType?: 'ipd-opd' | 'abc'
   tokenNumber?: string
   feederName?: string
+  feederContact?: string
   pickupCabDriver?: string
   kennelCluster?: string
   earNotching?: boolean
@@ -152,6 +153,7 @@ const DogSchema = new Schema<DogDocument>({
   caseType: { type: String, enum: ['ipd-opd', 'abc'], default: 'ipd-opd' },
   tokenNumber: String,
   feederName: String,
+  feederContact: String,
   pickupCabDriver: String,
   kennelCluster: String,
   earNotching: Boolean,
