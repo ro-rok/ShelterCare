@@ -18,6 +18,14 @@ export interface Health {
   mouthTeeth?: string
   genitals?: string
   bodyCoat?: string
+  // Checkbox states for conditional display
+  checkboxStates?: {
+    ears?: boolean
+    noseThroat?: boolean
+    mouthTeeth?: boolean
+    genitals?: boolean
+    bodyCoat?: boolean
+  }
 }
 
 export interface BloodReport {
@@ -61,6 +69,15 @@ export interface DogDocument extends mongoose.Document {
   admittedBy?: { userId: string, role: 'doctor' | 'paravet' }
   abcCase?: boolean
   deceased?: { date: Date, cause: string }
+  // ABC Programme specific fields
+  caseType?: 'ipd-opd' | 'abc'
+  tokenNumber?: string
+  feederName?: string
+  pickupCabDriver?: string
+  kennelCluster?: string
+  earNotching?: boolean
+  microchipped?: boolean
+  vaccinationDate?: Date
   createdAt: Date
   updatedAt: Date
 }
@@ -83,6 +100,13 @@ const HealthSchema = new Schema<Health>({
   mouthTeeth: String,
   genitals: String,
   bodyCoat: String,
+  checkboxStates: {
+    ears: Boolean,
+    noseThroat: Boolean,
+    mouthTeeth: Boolean,
+    genitals: Boolean,
+    bodyCoat: Boolean,
+  },
 }, { _id: false })
 
 const BloodReportSchema = new Schema<BloodReport>({
@@ -125,6 +149,14 @@ const DogSchema = new Schema<DogDocument>({
   admittedBy: { type: { userId: String, role: { type: String, enum: ['doctor','paravet'] } }, _id: false, default: undefined },
   abcCase: { type: Boolean, default: false },
   deceased: { type: { date: Date, cause: String }, _id: false, default: undefined },
+  caseType: { type: String, enum: ['ipd-opd', 'abc'], default: 'ipd-opd' },
+  tokenNumber: String,
+  feederName: String,
+  pickupCabDriver: String,
+  kennelCluster: String,
+  earNotching: Boolean,
+  microchipped: Boolean,
+  vaccinationDate: Date,
 }, { timestamps: true })
 
 export default models.Dog || model<DogDocument>('Dog', DogSchema)

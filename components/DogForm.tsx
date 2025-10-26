@@ -13,6 +13,22 @@ const TESTS = ['CBC','KFT','LFT','Parvo Rapid','PCR','Distemper','Others']
 
 export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDog>, onSaved: (dog: DogDocument) => void }) {
   const [user, setUser] = useState<{ designation: string; is_admin: boolean } | null>(null)
+  
+  // Helper function to format date for datetime-local input
+  const formatDateForInput = (date: Date | string | undefined): string => {
+    if (!date) return ''
+    if (typeof date === 'string') {
+      // If it's already a string, try to parse it and format it
+      const parsedDate = new Date(date)
+      if (isNaN(parsedDate.getTime())) return ''
+      return parsedDate.toISOString().slice(0, 16)
+    }
+    if (date instanceof Date) {
+      return date.toISOString().slice(0, 16)
+    }
+    return ''
+  }
+  
   const [data, setData] = useState<FormDog>({
     name: '',
     age: undefined,
@@ -188,11 +204,11 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
         </div>
         <div>
           <label className="block text-sm font-medium">Last Feeding Before Surgery</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastFeedingTime ? (typeof data.lastFeedingTime === 'string' ? data.lastFeedingTime : data.lastFeedingTime.toISOString().slice(0,16)) : ''} onChange={e => set('lastFeedingTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={formatDateForInput(data.lastFeedingTime)} onChange={e => set('lastFeedingTime', e.target.value)} />
         </div>
         <div>
           <label className="block text-sm font-medium">Surgery Date/Time</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.surgeryTime ? (typeof data.surgeryTime === 'string' ? data.surgeryTime : data.surgeryTime.toISOString().slice(0,16)) : ''} onChange={e => set('surgeryTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={formatDateForInput(data.surgeryTime)} onChange={e => set('surgeryTime', e.target.value)} />
         </div>
         <div className="md:col-span-2">
           <label className="block text-sm font-medium mb-2">Blood Test Reports</label>
@@ -239,7 +255,7 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
             </div>
             <div>
               <label className="block text-sm font-medium">Last Drip Date/Time</label>
-              <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastDripTime ? (typeof data.lastDripTime === 'string' ? data.lastDripTime : data.lastDripTime.toISOString().slice(0,16)) : ''} onChange={e => set('lastDripTime', e.target.value)} />
+              <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={formatDateForInput(data.lastDripTime)} onChange={e => set('lastDripTime', e.target.value)} />
             </div>
           </>
         ) : null}
@@ -249,7 +265,7 @@ export default function DogForm({ initial, onSaved }: { initial?: Partial<FormDo
         </div>
         <div>
           <label className="block text-sm font-medium">Last Drip Date/Time</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastDripTime ? (typeof data.lastDripTime === 'string' ? data.lastDripTime : data.lastDripTime.toISOString().slice(0,16)) : ''} onChange={e => set('lastDripTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={formatDateForInput(data.lastDripTime)} onChange={e => set('lastDripTime', e.target.value)} />
         </div>
       </section>
 

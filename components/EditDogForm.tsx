@@ -11,6 +11,21 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
   const [data, setData] = useState<DogDocument>(dog)
   const isDoctor = user?.designation === 'doctor'
 
+  // Helper function to format date for datetime-local input
+  const formatDateForInput = (date: Date | string | undefined): string => {
+    if (!date) return ''
+    if (typeof date === 'string') {
+      // If it's already a string, try to parse it and format it
+      const parsedDate = new Date(date)
+      if (isNaN(parsedDate.getTime())) return ''
+      return parsedDate.toISOString().slice(0, 16)
+    }
+    if (date instanceof Date) {
+      return date.toISOString().slice(0, 16)
+    }
+    return ''
+  }
+
   useEffect(() => { setData(dog) }, [dog])
   useEffect(() => {
     const load = async () => {
@@ -21,7 +36,7 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
     load()
   }, [])
 
-  const set = (k: keyof DogDocument, v: unknown) => setData((prev: DogDocument) => ({ ...prev.toObject(), [k]: v } as DogDocument))
+  const set = (k: keyof DogDocument, v: unknown) => setData((prev: DogDocument) => ({ ...prev, [k]: v } as DogDocument))
 
   const conditions = useMemo(() => [
     'CKD','Liver Failure','Maggot Infestation','Heart Problem','Pneumonia','Bite Wound','Hip Dysplasia','Parvo','Distemper',
@@ -116,27 +131,37 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
       <div className="grid gap-3 md:grid-cols-2">
         <div>
           <label className="block text-xs text-gray-500">Last Feeding Before Surgery</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastFeedingTime ? (typeof data.lastFeedingTime === 'string' ? data.lastFeedingTime : data.lastFeedingTime.toISOString().slice(0,16)) : ''} onChange={e => set('lastFeedingTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={formatDateForInput(data.lastFeedingTime)} onChange={e => set('lastFeedingTime', e.target.value)} />
         </div>
         <div>
           <label className="block text-xs text-gray-500">Last Drip Date/Time</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.lastDripTime ? (typeof data.lastDripTime === 'string' ? data.lastDripTime : data.lastDripTime.toISOString().slice(0,16)) : ''} onChange={e => set('lastDripTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={formatDateForInput(data.lastDripTime)} onChange={e => set('lastDripTime', e.target.value)} />
         </div>
       </div>
 
-      <div>
-        <label className="block text-xs text-gray-500">General Condition</label>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {conditions.map((c) => {
-            const active = (data.generalCondition||[]).includes(c)
-            return (
-              <button type="button" key={c} disabled={!isDoctor} onClick={() => set('generalCondition', active ? (data.generalCondition||[]).filter((x:string)=>x!==c) : [ ...(data.generalCondition||[]), c ])} className={`rounded-md border px-2 py-1 text-xs ${active ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : ''} border-gray-200 dark:border-gray-800 ${!isDoctor ? 'opacity-50 cursor-not-allowed' : ''}`}>
-                {c}
-              </button>
-            )
-          })}
+      {/* Only show General Condition field for IPD/OPD dogs */}
+      {data.caseType !== 'abc' ? (
+        <div>
+          <label className="block text-xs text-gray-500">General Condition</label>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {conditions.map((c) => {
+              const active = (data.generalCondition||[]).includes(c)
+              return (
+                <button type="button" key={c} disabled={!isDoctor} onClick={() => set('generalCondition', active ? (data.generalCondition||[]).filter((x:string)=>x!==c) : [ ...(data.generalCondition||[]), c ])} className={`rounded-md border px-2 py-1 text-xs ${active ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : ''} border-gray-200 dark:border-gray-800 ${!isDoctor ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                  {c}
+                </button>
+              )
+            })}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div>
+          <div className="rounded-md border border-blue-200 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-800 px-3 py-2">
+            <p className="text-sm text-blue-800 dark:text-blue-200 font-medium">General Condition: ABC</p>
+            <p className="text-xs text-blue-600 dark:text-blue-300 mt-1">Automatically set for ABC dogs</p>
+          </div>
+        </div>
+      )}
 
       <div>
         <label className="block text-xs text-gray-500">Remarks</label>

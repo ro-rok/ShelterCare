@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
   const vaccination = searchParams.get('vaccination') || undefined // known|unknown
   const admissionFrom = searchParams.get('admissionFrom') || undefined
   const admissionTo = searchParams.get('admissionTo') || undefined
+  const caseType = searchParams.get('caseType') || undefined // ipd-opd|abc
   const q = searchParams.get('q') || undefined
   const sort = searchParams.get('sort') || 'createdAt:desc' // e.g., severity:desc,admissionDate:asc
 
@@ -49,6 +50,7 @@ export async function GET(req: NextRequest) {
   if (reporter) query['reporter.name'] = new RegExp(reporter, 'i')
   if (vaccination === 'known') query['vaccination.known'] = true
   if (vaccination === 'unknown') query['vaccination.known'] = false
+  if (caseType) query.caseType = caseType
   if (admissionFrom || admissionTo) {
     query.admissionDate = {}
     if (admissionFrom) query.admissionDate.$gte = new Date(admissionFrom)

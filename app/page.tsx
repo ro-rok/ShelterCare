@@ -17,6 +17,7 @@ type ApiList = { items: DogDocument[], total: number, page: number, pages: numbe
 
 export default function HomePage() {
   const [mounted, setMounted] = useState(false)
+  const [activeTab, setActiveTab] = useState<'ipd-opd' | 'abc'>('ipd-opd')
   const [view, setView] = useState<'card'|'table'>('card')
   const [filters, setFilters] = useState<Filters>({ status: 'active' })
   const [page, setPage] = useState(1)
@@ -32,11 +33,13 @@ export default function HomePage() {
   const queryString = useMemo(() => {
     const p = new URLSearchParams()
     Object.entries(filters).forEach(([k,v]) => { if (v) p.set(k,String(v)) })
+    // Filter by active tab
+    p.set('caseType', activeTab)
     p.set('sort', 'severity:desc,admissionDate:desc')
     p.set('page', String(page))
     p.set('limit', '12')
     return p.toString()
-  }, [filters, page])
+  }, [filters, page, activeTab])
 
   useEffect(() => {
     const load = async () => {
@@ -98,6 +101,32 @@ export default function HomePage() {
       </div>
 
       <AnalyticsBar />
+
+      {/* Tab Navigation */}
+      <div className="border-b border-gray-200 dark:border-gray-800">
+        <nav className="flex gap-1">
+          <button
+            onClick={() => { setActiveTab('ipd-opd'); setPage(1) }}
+            className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${
+              activeTab === 'ipd-opd'
+                ? 'bg-blue-600 text-white'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-gray-100'
+            }`}
+          >
+            IPD/OPD
+          </button>
+          <button
+            onClick={() => { setActiveTab('abc'); setPage(1) }}
+            className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${
+              activeTab === 'abc'
+                ? 'bg-blue-600 text-white'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-gray-100'
+            }`}
+          >
+            ABC Programme
+          </button>
+        </nav>
+      </div>
 
       <FilterBar value={filters} onChange={(v)=>{ setFilters(v); setPage(1) }} />
 
