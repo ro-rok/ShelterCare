@@ -10,6 +10,7 @@ import ExportCSVButton from '@/components/ExportCSVButton'
 import { DogCardSkeleton, TableSkeleton } from '@/components/SkeletonLoader'
 import toast from 'react-hot-toast'
 import AuthGuard from '@/components/AuthGuard'
+import PhotoViewer from '@/components/PhotoViewer'
 import Image from 'next/image'
 import type { DogDocument } from '@/models/Dog'
 
@@ -25,6 +26,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState<DogDocument | null>(null)
   const [mode, setMode] = useState<'view'|'edit'>('view')
+  const [viewingPhotos, setViewingPhotos] = useState<{ images: string[], initialIndex: number } | null>(null)
 
   useEffect(() => {
     setMounted(true)
@@ -185,9 +187,9 @@ export default function HomePage() {
                   <h3 className="text-lg font-semibold mb-3">Photos</h3>
                   <div className="grid grid-cols-2 gap-3">
                     {selected.photos.map((photo: string, index: number) => (
-                      <a key={index} href={photo} target="_blank" rel="noreferrer" className="cursor-pointer hover:opacity-80 transition-opacity">
+                      <div key={index} onClick={() => setViewingPhotos({ images: selected.photos || [], initialIndex: index })} className="cursor-pointer hover:opacity-80 transition-opacity">
                         <Image src={photo} alt={`${selected.name} photo ${index + 1}`} width={200} height={200} className="w-full h-48 object-cover rounded-lg border border-gray-200 dark:border-gray-800" />
-                      </a>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -197,7 +199,9 @@ export default function HomePage() {
                   <h3 className="text-lg font-semibold mb-3">Prescription Images</h3>
                   <div className="grid grid-cols-2 gap-3">
                     {selected.prescriptionImages.map((url: string, i: number) => (
-                      <Image key={i} src={url} alt={`Prescription ${i+1}`} width={300} height={256} className="w-full h-64 object-contain bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-800" />
+                      <div key={i} onClick={() => setViewingPhotos({ images: selected.prescriptionImages || [], initialIndex: i })} className="cursor-pointer hover:opacity-80 transition-opacity">
+                        <Image src={url} alt={`Prescription ${i+1}`} width={300} height={256} className="w-full h-64 object-contain bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-800" />
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -280,6 +284,13 @@ export default function HomePage() {
           )
         ) : null}
       </Modal>
+      {viewingPhotos && (
+        <PhotoViewer
+          images={viewingPhotos.images}
+          initialIndex={viewingPhotos.initialIndex}
+          onClose={() => setViewingPhotos(null)}
+        />
+      )}
       <AuthGuard allowAnonymous>
         <a href="/admit" className="sm:hidden fixed bottom-5 right-5 h-12 w-12 rounded-full bg-blue-600 text-white shadow-lg flex items-center justify-center text-2xl">+</a>
       </AuthGuard>

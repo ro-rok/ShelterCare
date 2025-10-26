@@ -3,12 +3,14 @@ import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import UploadButton from './UploadButton'
 import PdfUpload from './PdfUpload'
+import PhotoViewer from './PhotoViewer'
 import Image from 'next/image'
 import type { DogDocument } from '@/models/Dog'
 
 export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocument, onSaved: (updated: DogDocument)=>void, onClose?: () => void }) {
   const [user, setUser] = useState<{ designation: string; is_admin: boolean } | null>(null)
   const [data, setData] = useState<DogDocument>(dog)
+  const [viewingPhotos, setViewingPhotos] = useState<{ images: string[], initialIndex: number } | null>(null)
   const isDoctor = user?.designation === 'doctor'
 
   // Helper function to format date for datetime-local input
@@ -127,9 +129,9 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
           <div className="text-xs text-gray-500 mb-2">Photos</div>
           <div className="grid grid-cols-3 gap-2">
             {data.photos.map((u: string, i: number) => (
-              <a key={i} href={u} target="_blank" rel="noreferrer" className="cursor-pointer hover:opacity-80 transition-opacity">
+              <div key={i} onClick={() => setViewingPhotos({ images: data.photos || [], initialIndex: i })} className="cursor-pointer hover:opacity-80 transition-opacity">
                 <Image src={u} alt="photo" width={200} height={200} className="h-48 w-full object-cover rounded border border-gray-200 dark:border-gray-800" />
-              </a>
+              </div>
             ))}
           </div>
         </div>
@@ -258,6 +260,13 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
         </div>
         <button type="submit" className="rounded-md border px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-900 border-gray-200 dark:border-gray-800">Save</button>
       </div>
+      {viewingPhotos && (
+        <PhotoViewer
+          images={viewingPhotos.images}
+          initialIndex={viewingPhotos.initialIndex}
+          onClose={() => setViewingPhotos(null)}
+        />
+      )}
     </form>
   )
 }

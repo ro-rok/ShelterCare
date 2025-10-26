@@ -13,6 +13,7 @@ const TESTS = ['CBC','KFT','LFT','Parvo Rapid','PCR','Distemper','Others']
 
 export default function IpdOpdForm({ initial, onSaved, onCancel }: { initial?: Partial<FormDog>, onSaved: (dog: DogDocument) => void, onCancel?: () => void }) {
   const [user, setUser] = useState<{ designation: string; is_admin: boolean } | null>(null)
+  const [otherCondition, setOtherCondition] = useState('')
   
   // Helper function to format date for datetime-local input
   const formatDateForInput = (date: Date | string | undefined): string => {
@@ -229,7 +230,41 @@ export default function IpdOpdForm({ initial, onSaved, onCancel }: { initial?: P
                 </button>
               )
             })}
+            <button type="button" onClick={() => {
+              const hasOther = (data.generalCondition||[]).some(c => c !== 'Other' && !conditions.includes(c))
+              if (hasOther || (data.generalCondition||[]).includes('Other')) {
+                // Remove any custom condition
+                set('generalCondition', (data.generalCondition||[]).filter((x:string) => conditions.includes(x)))
+                setOtherCondition('')
+              } else {
+                // Add "Other" placeholder
+                set('generalCondition', [...(data.generalCondition||[]), 'Other'])
+                setOtherCondition('')
+              }
+            }} className={`rounded-md border px-2 py-1 text-xs ${(data.generalCondition||[]).some(c => c !== 'Other' && !conditions.includes(c)) || (data.generalCondition||[]).includes('Other') ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : ''} border-gray-200 dark:border-gray-800`}>
+              Other
+            </button>
           </div>
+          {((data.generalCondition||[]).includes('Other') || (data.generalCondition||[]).some(c => c !== 'Other' && !conditions.includes(c))) && (
+            <div className="mt-2">
+              <input
+                type="text"
+                placeholder="Enter custom condition"
+                className="w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800"
+                value={otherCondition || ((data.generalCondition||[]).find(c => c !== 'Other' && !conditions.includes(c)) || '')}
+                onChange={(e) => {
+                  const value = e.target.value.trim()
+                  setOtherCondition(value)
+                  // Replace "Other" or existing custom condition with the new value
+                  const newConditions = (data.generalCondition||[]).filter(c => c !== 'Other' && conditions.includes(c))
+                  if (value) {
+                    newConditions.push(value)
+                  }
+                  set('generalCondition', newConditions)
+                }}
+              />
+            </div>
+          )}
         </div>
         <div>
           <label className="block text-sm font-medium">Severity *</label>

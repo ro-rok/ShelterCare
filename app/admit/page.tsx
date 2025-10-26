@@ -1,23 +1,17 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import IpdOpdForm from '@/components/IpdOpdForm'
 import AbcForm from '@/components/AbcForm'
-import Modal from '@/components/Modal'
-import Image from 'next/image'
 import type { DogDocument } from '@/models/Dog'
 
 export default function AdmitPage() {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<'ipd-opd' | 'abc'>('ipd-opd')
-  const [created, setCreated] = useState<DogDocument | null>(null)
 
   const handleSaved = (dog: DogDocument) => {
-    setCreated(dog)
-    // Navigate to dashboard after 2 seconds
-    setTimeout(() => {
-      router.push('/')
-    }, 2000)
+    // Navigate to dashboard immediately after save
+    router.push('/')
   }
 
   return (
@@ -64,18 +58,6 @@ export default function AdmitPage() {
       ) : (
         <AbcForm onSaved={handleSaved} onCancel={() => router.push('/')} />
       )}
-
-      <Modal open={!!created} onClose={()=> setCreated(null)} title="Prescription Preview">
-        {created?.prescriptionImages && created.prescriptionImages.length > 0 ? (
-          <div className="space-y-3">
-            {created.prescriptionImages.map((url: string, i: number) => (
-              <Image key={i} src={url} alt={`Prescription ${i+1}`} width={800} height={600} className="max-h-[70vh] w-full rounded object-contain" />
-            ))}
-          </div>
-        ) : (
-          <div className="text-sm text-gray-500">No prescription images uploaded yet.</div>
-        )}
-      </Modal>
     </main>
   )
 }
