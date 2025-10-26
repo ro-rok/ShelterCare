@@ -97,6 +97,7 @@ Cron example (Vercel Cron or external):
 ## Screens
 - `/dogs` Dashboard with filters, card/table views, pagination, analytics
 - `/admit` New admission, conditional fields, uploads, prescription preview
+- 
 
 ## Security
 - All secrets via env. Seed and cron routes check per-request headers
