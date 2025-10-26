@@ -54,6 +54,8 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
         if ('remarks' in data) payload.remarks = data.remarks
         if (Array.isArray(data.generalCondition)) payload.generalCondition = data.generalCondition
         if (data.bloodTest) payload.bloodTest = data.bloodTest
+        // Allow doctors to update vaccination date for ABC dogs
+        if ('vaccinationDate' in data) payload.vaccinationDate = data.vaccinationDate
       } else {
         // paravet can only edit drip and feeding times
       }
@@ -160,6 +162,14 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
             <p className="text-sm text-blue-800 dark:text-blue-200 font-medium">General Condition: ABC</p>
             <p className="text-xs text-blue-600 dark:text-blue-300 mt-1">Automatically set for ABC dogs</p>
           </div>
+        </div>
+      )}
+
+      {/* Show vaccination date field for ABC dogs */}
+      {data.caseType === 'abc' && (
+        <div>
+          <label className="block text-xs text-gray-500">Vaccination Date (to be filled on release)</label>
+          <input type="date" disabled={data.status !== 'released'} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={data.vaccinationDate ? String(data.vaccinationDate).slice(0,10) : ''} onChange={e => set('vaccinationDate', e.target.value)} />
         </div>
       )}
 

@@ -9,8 +9,6 @@ import type { DogDocument } from '@/models/Dog'
 
 type FormDog = Partial<DogDocument>
 
-const TESTS = ['CBC','KFT','LFT','Parvo Rapid','PCR','Distemper','Others']
-
 export default function AbcForm({ initial, onSaved }: { initial?: Partial<FormDog>, onSaved: (dog: DogDocument) => void }) {
   const [user, setUser] = useState<{ designation: string; is_admin: boolean } | null>(null)
   
@@ -207,10 +205,6 @@ export default function AbcForm({ initial, onSaved }: { initial?: Partial<FormDo
           <input required className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.identificationMark || ''} onChange={e => set('identificationMark', e.target.value)} />
         </div>
         <div>
-          <label className="block text-sm font-medium">Vaccination Date</label>
-          <input type="date" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.vaccinationDate ? String(data.vaccinationDate).slice(0,10) : ''} onChange={e => set('vaccinationDate', e.target.value)} />
-        </div>
-        <div>
           <label className="block text-sm font-medium">Vaccination Status</label>
           <div className="mt-1 flex items-center gap-3 text-sm">
             <label className="flex items-center gap-2"><input type="radio" checked={!!data.vaccination?.known} onChange={() => setNested('vaccination','known', true)} /> Known</label>
@@ -239,21 +233,6 @@ export default function AbcForm({ initial, onSaved }: { initial?: Partial<FormDo
             <label className="flex items-center gap-2"><input type="radio" checked={!!data.bloodTest?.required} onChange={() => set('bloodTest', { ...(data.bloodTest||{}), required: true })} /> Yes</label>
             <label className="flex items-center gap-2"><input type="radio" checked={!data.bloodTest?.required} onChange={() => set('bloodTest', { ...(data.bloodTest||{}), required: false })} /> No</label>
           </div>
-          {data.bloodTest?.required ? (
-            <div className="mt-2 space-y-2">
-              <div className="flex flex-wrap gap-2">
-                {TESTS.map(t => {
-                  const active = (data.bloodTest?.tests||[]).includes(t)
-                  return (
-                    <button type="button" key={t} onClick={() => set('bloodTest', { ...(data.bloodTest||{}), tests: active ? (data.bloodTest?.tests||[]).filter((x:string)=>x!==t) : [ ...(data.bloodTest?.tests||[]), t ] })} className={`rounded-md border px-2 py-1 text-xs ${active ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : ''} border-gray-200 dark:border-gray-800`}>
-                      {t}
-                    </button>
-                  )
-                })}
-              </div>
-              <input type="date" className="w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.bloodTest?.lastReportDate ? String(data.bloodTest.lastReportDate).slice(0,10) : ''} onChange={e => set('bloodTest', { ...(data.bloodTest||{}), lastReportDate: e.target.value })} />
-            </div>
-          ) : null}
         </div>
         <div>
           <label className="block text-sm font-medium">Last Feeding Before Surgery</label>

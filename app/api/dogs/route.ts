@@ -96,6 +96,16 @@ export async function POST(req: NextRequest) {
 
     const data = await req.json()
 
+    // For ABC dogs without a name, generate one from token number
+    if (data.caseType === 'abc' && !data.name && data.tokenNumber) {
+      data.name = `ABC-${data.tokenNumber}`
+    }
+
+    // Ensure name is not empty string (default to 'Unknown' if needed)
+    if (!data.name || data.name.trim() === '') {
+      data.name = 'Unknown'
+    }
+
     // Auto compute severity
     const generalCondition: string[] = Array.isArray(data.generalCondition) ? data.generalCondition : []
     data.severity = computeSeverity(generalCondition)
@@ -109,7 +119,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(dog, { status: 201 })
   } catch (error) {
     console.error('Error creating dog:', error)
-    return NextResponse.json({ message: 'Failed to create dog' }, { status: 500 })
+    return NextResponse.json({ message: error instanceof Error ? error.message : 'Failed to create dog' }, { status: 500 })
   }
 }
 

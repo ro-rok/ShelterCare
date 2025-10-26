@@ -42,7 +42,7 @@ export interface BloodTest {
 }
 
 export interface DogDocument extends mongoose.Document {
-  name: string
+  name?: string
   age?: number
   gender?: 'male' | 'female'
   identificationMark?: string
@@ -123,7 +123,7 @@ const BloodTestSchema = new Schema<BloodTest>({
 }, { _id: false })
 
 const DogSchema = new Schema<DogDocument>({
-  name: { type: String, required: true, trim: true },
+  name: { type: String, required: false, trim: true, default: '' },
   age: Number,
   gender: { type: String, enum: ['male', 'female'], required: false },
   identificationMark: String,

@@ -8,6 +8,7 @@ export default function DogCard({ dog, onView, onEdit }: { dog: Dog, onView: () 
   const color = dog.severity === 'High' ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800' : dog.severity === 'Moderate' ? 'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-800' : 'bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800'
   const daysSince = dog.admissionDate ? dayjs().diff(dayjs(dog.admissionDate), 'day') : undefined
   const img = dog.photos?.[0]
+  const displayName = dog.name || dog.tokenNumber || 'Unknown'
 
   return (
     <div onClick={onView} className="group flex flex-col overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 cursor-pointer">
@@ -15,7 +16,7 @@ export default function DogCard({ dog, onView, onEdit }: { dog: Dog, onView: () 
         <div className="relative h-48 w-full overflow-hidden">
           <Image 
             src={img} 
-            alt={dog.name} 
+            alt={displayName} 
             fill 
             className="object-cover group-hover:scale-105 transition-transform duration-300" 
           />
@@ -28,7 +29,7 @@ export default function DogCard({ dog, onView, onEdit }: { dog: Dog, onView: () 
       )}
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-center justify-between">
-          <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">{dog.name}</div>
+          <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">{displayName}</div>
           <div className="flex items-center gap-2">
             {dog.remarksPending ? (
               <span className="rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 px-2 py-0.5 text-xs">Pending Remarks</span>
