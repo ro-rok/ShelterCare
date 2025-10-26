@@ -1,7 +1,7 @@
 import dayjs from 'dayjs'
 import type { DogDocument } from '@/models/Dog'
 
-export default function DogTable({ items, onView, onEdit }: { items: DogDocument[], onView: (id: string) => void, onEdit: (id: string) => void, onDelete?: (id: string) => void }) {
+export default function DogTable({ items, onView, onEdit, caseType }: { items: DogDocument[], onView: (id: string) => void, onEdit: (id: string) => void, onDelete?: (id: string) => void, caseType?: 'ipd-opd' | 'abc' }) {
   const getSeverityColor = (severity: string) => {
     switch (severity) {
       case 'High': return 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/30'
@@ -30,7 +30,9 @@ export default function DogTable({ items, onView, onEdit }: { items: DogDocument
               <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Admission</th>
               <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Surgery</th>
               <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Release</th>
-              <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Last Drip</th>
+              {caseType !== 'abc' && (
+                <th className="px-2 py-2 font-semibold text-gray-900 dark:text-gray-100">Last Drip</th>
+              )}
               <th className="px-2 py-2 text-right font-semibold text-gray-900 dark:text-gray-100">Actions</th>
             </tr>
           </thead>
@@ -118,9 +120,11 @@ export default function DogTable({ items, onView, onEdit }: { items: DogDocument
                 <td className="px-2 py-2 text-gray-600 dark:text-gray-300">
                   {d.releaseDate ? dayjs(d.releaseDate).format('DD/MM') : '—'}
                 </td>
-                <td className="px-2 py-2 text-gray-600 dark:text-gray-300">
-                  {d.lastDripTime ? dayjs(d.lastDripTime).format('DD/MM HH:mm') : '—'}
-                </td>
+                {caseType !== 'abc' && (
+                  <td className="px-2 py-2 text-gray-600 dark:text-gray-300">
+                    {d.lastDripTime ? dayjs(d.lastDripTime).format('DD/MM HH:mm') : '—'}
+                  </td>
+                )}
                 <td className="px-2 py-2 text-right">
                   <div className="flex justify-end gap-1">
                     <button 

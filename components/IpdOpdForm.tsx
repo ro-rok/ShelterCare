@@ -11,7 +11,7 @@ type FormDog = Partial<DogDocument>
 
 const TESTS = ['CBC','KFT','LFT','Parvo Rapid','PCR','Distemper','Others']
 
-export default function IpdOpdForm({ initial, onSaved }: { initial?: Partial<FormDog>, onSaved: (dog: DogDocument) => void }) {
+export default function IpdOpdForm({ initial, onSaved, onCancel }: { initial?: Partial<FormDog>, onSaved: (dog: DogDocument) => void, onCancel?: () => void }) {
   const [user, setUser] = useState<{ designation: string; is_admin: boolean } | null>(null)
   
   // Helper function to format date for datetime-local input
@@ -333,6 +333,15 @@ export default function IpdOpdForm({ initial, onSaved }: { initial?: Partial<For
       </section>
 
       <div className="flex items-center justify-end gap-3">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-md border px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 border-gray-200 dark:border-gray-800 transition-colors"
+          >
+            Cancel
+          </button>
+        )}
         <LoadingButton type="submit" variant="primary">
           Save Dog
         </LoadingButton>

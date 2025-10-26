@@ -128,7 +128,7 @@ export default function HomePage() {
         </nav>
       </div>
 
-      <FilterBar value={filters} onChange={(v)=>{ setFilters(v); setPage(1) }} />
+      <FilterBar value={filters} onChange={(v)=>{ setFilters(v); setPage(1) }} caseType={activeTab} />
 
       {loading ? (
         view === 'card' ? (
@@ -149,7 +149,7 @@ export default function HomePage() {
               ))}
             </div>
           ) : (
-            <DogTable items={data.items} onView={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('view') } }} onEdit={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('edit') } }} onDelete={() => {}} />
+            <DogTable items={data.items} onView={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('view') } }} onEdit={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('edit') } }} onDelete={() => {}} caseType={activeTab} />
           )}
 
           <div className="mt-4 flex items-center justify-between text-sm">

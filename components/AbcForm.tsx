@@ -9,7 +9,7 @@ import type { DogDocument } from '@/models/Dog'
 
 type FormDog = Partial<DogDocument>
 
-export default function AbcForm({ initial, onSaved }: { initial?: Partial<FormDog>, onSaved: (dog: DogDocument) => void }) {
+export default function AbcForm({ initial, onSaved, onCancel }: { initial?: Partial<FormDog>, onSaved: (dog: DogDocument) => void, onCancel?: () => void }) {
   const [user, setUser] = useState<{ designation: string; is_admin: boolean } | null>(null)
   
   // Helper function to format date for datetime-local input
@@ -115,11 +115,15 @@ export default function AbcForm({ initial, onSaved }: { initial?: Partial<FormDo
       <section className="grid gap-4 md:grid-cols-2">
         <div>
           <label className="block text-sm font-medium">Token Number *</label>
-          <input required className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.tokenNumber || ''} onChange={e => set('tokenNumber', e.target.value)} />
+          <input required type="number" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.tokenNumber || ''} onChange={e => set('tokenNumber', e.target.value)} />
         </div>
         <div>
-          <label className="block text-sm font-medium">Age</label>
-          <input type="number" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.age || ''} onChange={e => set('age', e.target.value ? Number(e.target.value) : undefined)} />
+          <label className="block text-sm font-medium">Age Group</label>
+          <div className="mt-1 flex items-center gap-3 text-sm">
+            <label className="flex items-center gap-2"><input type="radio" name="age" checked={data.age === 2} onChange={() => set('age', 2)} /> 0-3 (Years)</label>
+            <label className="flex items-center gap-2"><input type="radio" name="age" checked={data.age === 6} onChange={() => set('age', 6)} /> 4-8 (Years)</label>
+            <label className="flex items-center gap-2"><input type="radio" name="age" checked={data.age === 9} onChange={() => set('age', 9)} /> 8+ (Years)</label>
+          </div>
         </div>
         <div>
           <label className="block text-sm font-medium">Gender</label>
@@ -158,25 +162,16 @@ export default function AbcForm({ initial, onSaved }: { initial?: Partial<FormDo
           <input required type="date" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.admissionDate ? String(data.admissionDate).slice(0,10) : ''} onChange={e => set('admissionDate', e.target.value)} />
         </div>
         <div>
-          <label className="block text-sm font-medium">Kennel/Cluster *</label>
-          <div className="mt-1 flex gap-2">
-            <select required className="w-32 rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.kennelCluster?.startsWith('KL-') ? 'kennel' : data.kennelCluster?.startsWith('CL-') ? 'cluster' : ''} onChange={e => {
-              const type = e.target.value
-              const num = data.kennelCluster?.replace(/^(KL|CL)-/, '') || ''
-              if (type === 'kennel') set('kennelCluster', num ? `KL-${num}` : '')
-              else if (type === 'cluster') set('kennelCluster', num ? `CL-${num}` : '')
-              else set('kennelCluster', '')
-            }}>
-              <option value="">Select...</option>
-              <option value="kennel">Kennel (KL)</option>
-              <option value="cluster">Cluster (CL)</option>
-            </select>
-            <input required type="number" className="flex-1 rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.kennelCluster?.replace(/^(KL|CL)-/, '') || ''} onChange={e => {
-              const num = e.target.value
-              const prefix = data.kennelCluster?.startsWith('CL-') ? 'CL' : 'KL'
-              set('kennelCluster', num ? `${prefix}-${num}` : prefix)
-            }} placeholder="123" />
+          <label className="block text-sm font-medium">Type *</label>
+          <div className="mt-1 flex items-center gap-3 text-sm">
+            <label className="flex items-center gap-2"><input required type="radio" name="kennelClusterType" checked={data.kennelCluster?.startsWith('KL-')} onChange={() => set('kennelCluster', data.kennelCluster?.replace(/^(KL|CL)-/, '') ? `KL-${data.kennelCluster?.replace(/^(KL|CL)-/, '')}` : 'KL-')} /> Kennel (KL)</label>
+            <label className="flex items-center gap-2"><input required type="radio" name="kennelClusterType" checked={data.kennelCluster?.startsWith('CL-')} onChange={() => set('kennelCluster', data.kennelCluster?.replace(/^(KL|CL)-/, '') ? `CL-${data.kennelCluster?.replace(/^(KL|CL)-/, '')}` : 'CL-')} /> Cluster (CL)</label>
           </div>
+          <input required type="number" className="mt-2 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.kennelCluster?.replace(/^(KL|CL)-/, '') || ''} onChange={e => {
+            const num = e.target.value
+            const prefix = data.kennelCluster?.startsWith('CL-') ? 'CL' : 'KL'
+            set('kennelCluster', num ? `${prefix}-${num}` : prefix)
+          }} placeholder="123" />
         </div>
         <div>
           <label className="block text-sm font-medium">Date of Release</label>
@@ -291,6 +286,15 @@ export default function AbcForm({ initial, onSaved }: { initial?: Partial<FormDo
       </section>
 
       <div className="flex items-center justify-end gap-3">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-md border px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 border-gray-200 dark:border-gray-800 transition-colors"
+          >
+            Cancel
+          </button>
+        )}
         <LoadingButton type="submit" variant="primary">
           Save ABC Dog
         </LoadingButton>

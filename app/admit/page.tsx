@@ -22,7 +22,15 @@ export default function AdmitPage() {
 
   return (
     <main className="mx-auto max-w-4xl p-6 page-transition">
-      <h1 className="mb-4 text-2xl font-semibold">New Admission</h1>
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-semibold">New Admission</h1>
+        <button
+          onClick={() => router.push('/')}
+          className="rounded-md border px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 border-gray-200 dark:border-gray-800 transition-colors sm:hidden"
+        >
+          Cancel
+        </button>
+      </div>
       
       {/* Tab Navigation */}
       <div className="mb-6 border-b border-gray-200 dark:border-gray-800">
@@ -52,9 +60,9 @@ export default function AdmitPage() {
 
       {/* Tab Content */}
       {activeTab === 'ipd-opd' ? (
-        <IpdOpdForm onSaved={handleSaved} />
+        <IpdOpdForm onSaved={handleSaved} onCancel={() => router.push('/')} />
       ) : (
-        <AbcForm onSaved={handleSaved} />
+        <AbcForm onSaved={handleSaved} onCancel={() => router.push('/')} />
       )}
 
       <Modal open={!!created} onClose={()=> setCreated(null)} title="Prescription Preview">

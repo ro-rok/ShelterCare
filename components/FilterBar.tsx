@@ -10,7 +10,7 @@ export type Filters = {
   status?: 'active' | 'released' | 'deceased' | ''
 }
 
-export default function FilterBar({ value, onChange }: { value: Filters, onChange: (v: Filters) => void }) {
+export default function FilterBar({ value, onChange, caseType }: { value: Filters, onChange: (v: Filters) => void, caseType?: 'ipd-opd' | 'abc' }) {
   const [local, setLocal] = useState<Filters>(value)
   useEffect(() => { setLocal(value) }, [value])
 
@@ -20,18 +20,21 @@ export default function FilterBar({ value, onChange }: { value: Filters, onChang
 
   const severities = useMemo(() => ['Low', 'Moderate', 'High'], [])
   const conditions = useMemo(() => [
-    'CKD','Liver Failure','Maggot Infestation','Heart Problem','Pneumonia','Bite Wound','Hip Dysplasia','Parvo','Distemper'
+    'CKD','Liver Failure','Maggot Infestation','Heart Problem','Pneumonia','Bite Wound','Hip Dysplasia','Parvo','Distemper',
+    'TVT','Mammary Tumor','Aural Fracture','Fracture','Anemia'
   ], [])
 
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <div>
-        <label className="block text-xs text-gray-500">Condition</label>
-        <select className="rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2 py-1 text-sm border-gray-200 dark:border-gray-800" value={local.condition || ''} onChange={e => set('condition', e.target.value || undefined)}>
-          <option value="">Any</option>
-          {conditions.map(c => <option key={c} value={c}>{c}</option>)}
-        </select>
-      </div>
+      {caseType !== 'abc' && (
+        <div>
+          <label className="block text-xs text-gray-500">Condition</label>
+          <select className="rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2 py-1 text-sm border-gray-200 dark:border-gray-800" value={local.condition || ''} onChange={e => set('condition', e.target.value || undefined)}>
+            <option value="">Any</option>
+            {conditions.map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+      )}
       <div>
         <label className="block text-xs text-gray-500">Severity</label>
         <select className="rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2 py-1 text-sm border-gray-200 dark:border-gray-800" value={local.severity || ''} onChange={e => set('severity', e.target.value || undefined)}>
@@ -55,10 +58,6 @@ export default function FilterBar({ value, onChange }: { value: Filters, onChang
           <option value="released">Released</option>
           <option value="deceased">Deceased</option>
         </select>
-      </div>
-      <div>
-        <label className="block text-xs text-gray-500">Reporter</label>
-        <input className="rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2 py-1 text-sm border-gray-200 dark:border-gray-800" value={local.reporter || ''} onChange={e => set('reporter', e.target.value || undefined)} />
       </div>
       <div className="flex-1 min-w-[200px]">
         <label className="block text-xs text-gray-500">Search</label>
