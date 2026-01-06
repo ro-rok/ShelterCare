@@ -16,7 +16,7 @@
     "dayjs": "^1.11.18",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.19.1",
-    "next": "15.5.5",
+    "next": "15.5.9",
     "next-seo": "^6.8.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
