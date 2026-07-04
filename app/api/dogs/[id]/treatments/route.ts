@@ -72,7 +72,7 @@ export async function POST(
     }
     
     // Find existing treatment entry for this date
-    const existingTreatmentIndex = dog.treatments.findIndex(t => {
+    const existingTreatmentIndex = dog.treatments.findIndex((t: any) => {
       const tDate = new Date(t.date)
       tDate.setHours(0, 0, 0, 0)
       return tDate.getTime() === treatmentDate.getTime()

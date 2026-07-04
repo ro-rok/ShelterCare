@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Dog from '@/models/Dog'
 import { connectDB } from '@/lib/db'
 import { computeSeverity } from '@/utils/severity'
-import { invalidateStatsCache } from '@/app/api/dogs/stats/route'
+import { invalidateStatsCache } from '@/lib/statsCache'
 
 // GET /api/dogs/[id]
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

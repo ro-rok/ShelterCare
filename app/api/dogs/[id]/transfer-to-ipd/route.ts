@@ -4,7 +4,7 @@ import Dog from '@/models/Dog'
 import { connectDB } from '@/lib/db'
 import { getSessionUser } from '@/lib/auth'
 import { isDaySix, mapAbcToIpd } from '@/utils/treatment'
-import { invalidateStatsCache } from '@/app/api/dogs/stats/route'
+import { invalidateStatsCache } from '@/lib/statsCache'
 
 // POST /api/dogs/[id]/transfer-to-ipd
 export async function POST(

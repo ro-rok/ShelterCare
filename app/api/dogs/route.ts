@@ -3,7 +3,7 @@ import Dog from '@/models/Dog'
 import { connectDB, isMockMode } from '@/lib/db'
 import { computeSeverity } from '@/utils/severity'
 import { mockApi } from '@/lib/mockData'
-import { invalidateStatsCache } from '@/app/api/dogs/stats/route'
+import { invalidateStatsCache } from '@/lib/statsCache'
 
 // GET /api/dogs - list with filters, search, sort, pagination
 export async function GET(req: NextRequest) {

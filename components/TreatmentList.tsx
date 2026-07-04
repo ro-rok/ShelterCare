@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useCallback } from 'react'
 import TreatmentField from './TreatmentField'
 import { TreatmentEntry } from '@/models/Dog'
 import { calculateTreatmentDates, isTreatmentLocked, isDaySix } from '@/utils/treatment'
