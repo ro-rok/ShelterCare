@@ -8,7 +8,6 @@ A production-ready Next.js (App Router) app for managing dog shelter medical rec
 - Cloudinary image uploads
 - WhatsApp notifications via Twilio or Cloud API
 
-
 ## Getting Started
 1. Install deps
 ```bash
