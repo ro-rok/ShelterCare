@@ -1,28 +1,26 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import FilterBar, { type Filters } from '@/components/FilterBar'
 import DogCard from '@/components/DogCard'
 import DogTable from '@/components/DogTable'
-import Modal from '@/components/Modal'
-import EditDogForm from '@/components/EditDogForm'
 import { DogCardSkeleton, TableSkeleton } from '@/components/SkeletonLoader'
 import toast from 'react-hot-toast'
 import AnalyticsBar from '@/components/AnalyticsBar'
 import ExportCSVButton from '@/components/ExportCSVButton'
-import Image from 'next/image'
+import DashboardStats from '@/components/DashboardStats'
 import type { DogDocument } from '@/models/Dog'
 
 type ApiList = { items: DogDocument[], total: number, page: number, pages: number }
 
 export default function DogsPage() {
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState<'ipd-opd' | 'abc'>('ipd-opd')
   const [view, setView] = useState<'card'|'table'>('card')
   const [filters, setFilters] = useState<Filters>({ status: 'active' })
   const [page, setPage] = useState(1)
   const [data, setData] = useState<ApiList | null>(null)
   const [loading, setLoading] = useState(false)
-  const [selected, setSelected] = useState<DogDocument | null>(null)
-  const [mode, setMode] = useState<'view'|'edit'>('view')
 
   const queryString = useMemo(() => {
     const p = new URLSearchParams()
@@ -68,10 +66,39 @@ export default function DogsPage() {
     await refreshData()
   }
 
+  // Handle filter from dashboard stats
+  const handleFilterIPD = () => {
+    setActiveTab('ipd-opd')
+    setPage(1)
+    setFilters({ status: 'active' })
+  }
+
+  const handleFilterABC = () => {
+    setActiveTab('abc')
+    setPage(1)
+    setFilters({ status: 'active' })
+  }
+
+  // Check if any filters are active (beyond default status filter)
+  const hasActiveFilters = Object.entries(filters).some(([key, value]) => {
+    if (key === 'status' && value === 'active') return false // default filter
+    return value !== undefined && value !== ''
+  })
+
   return (
     <main className="mx-auto max-w-6xl p-6 space-y-6 page-transition">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Dogs</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold">Dogs</h1>
+          {hasActiveFilters && (
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400">
+              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M3 3a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-.293.707L13 9.414V17a1 1 0 01-1.447.894l-4-2A1 1 0 007 15V9.414L3.293 5.707A1 1 0 013 5V3z" clipRule="evenodd" />
+              </svg>
+              Filters Active
+            </span>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           <select value={view} onChange={e => setView(e.target.value as 'card'|'table')} className="rounded-md border px-2 py-1 text-sm border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">
             <option value="card">Card View</option>
@@ -79,6 +106,9 @@ export default function DogsPage() {
           </select>
         </div>
       </div>
+
+      {/* Dashboard Stats */}
+      <DashboardStats onFilterIPD={handleFilterIPD} onFilterABC={handleFilterABC} activeTab={activeTab} />
 
       {/* Tab Navigation */}
       <div className="border-b border-gray-200 dark:border-gray-800">
@@ -106,7 +136,7 @@ export default function DogsPage() {
         </nav>
       </div>
 
-      <AnalyticsBar />
+      <AnalyticsBar activeTab={activeTab} />
 
       <FilterBar value={filters} onChange={(v)=>{ setFilters(v); setPage(1) }} caseType={activeTab} />
 
@@ -125,11 +155,11 @@ export default function DogsPage() {
           {view === 'card' ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               {data.items.map((d) => (
-                <DogCard key={String(d._id)} dog={d} onView={() => { setSelected(d); setMode('view') }} onEdit={() => { setSelected(d); setMode('edit') }} onDelete={() => remove(String(d._id))} />
+                <DogCard key={String(d._id)} dog={d} onView={() => {}} onEdit={() => {}} onDelete={() => remove(String(d._id))} />
               ))}
             </div>
           ) : (
-            <DogTable items={data.items} onView={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('view') } }} onEdit={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('edit') } }} onDelete={remove} caseType={activeTab} />
+            <DogTable items={data.items} onView={(id) => router.push(`/dogs/${id}`)} onEdit={(id) => router.push(`/dogs/${id}`)} onDelete={remove} caseType={activeTab} />
           )}
 
           <div className="mt-4 flex items-center justify-between text-sm">
@@ -145,37 +175,6 @@ export default function DogsPage() {
           </div>
         </>
       ) : null}
-
-      <Modal open={!!selected} onClose={()=> setSelected(null)} title={selected?.name}>
-        {selected ? (
-          mode === 'edit' ? (
-            <EditDogForm 
-              dog={selected} 
-              onSaved={async (updatedDog) => {
-                setSelected(updatedDog)
-                await refreshData()
-              }}
-              onClose={() => setSelected(null)}
-            />
-          ) : (
-            <div className="space-y-3 text-sm">
-              <div><span className="text-gray-500">Severity:</span> {selected.severity}</div>
-              <div><span className="text-gray-500">Conditions:</span> {(selected.generalCondition||[]).join(', ')}</div>
-              <div><span className="text-gray-500">Remarks:</span> {selected.remarks || '—'}</div>
-              {selected.prescriptionImages && selected.prescriptionImages.length > 0 ? (
-                <div>
-                  <div className="text-gray-500 mb-1">Prescription Images</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {selected.prescriptionImages.map((url: string, i: number) => (
-                      <Image key={i} src={url} alt={`Prescription ${i+1}`} width={400} height={160} className="w-full h-40 object-contain bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-800" />
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          )
-        ) : null}
-      </Modal>
     </main>
   )
 }

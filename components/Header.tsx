@@ -3,6 +3,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import ThemeToggle from './ThemeToggle'
+import NotificationBadge from './NotificationBadge'
 import { useEffect, useRef, useState } from 'react'
 
 export default function Header() {
@@ -75,6 +76,7 @@ export default function Header() {
           </nav>
         </div>
         <div className="flex items-center gap-3">
+          <NotificationBadge />
           <ThemeToggle />
           {user ? (
             <div className="relative" ref={menuRef}>

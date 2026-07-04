@@ -3,6 +3,7 @@ import Dog from '@/models/Dog'
 import { connectDB, isMockMode } from '@/lib/db'
 import { computeSeverity } from '@/utils/severity'
 import { mockApi } from '@/lib/mockData'
+import { invalidateStatsCache } from '@/app/api/dogs/stats/route'
 
 // GET /api/dogs - list with filters, search, sort, pagination
 export async function GET(req: NextRequest) {
@@ -46,7 +47,21 @@ export async function GET(req: NextRequest) {
   const query: Record<string, any> = {}
   if (condition) query.generalCondition = { $in: [condition] }
   if (severity) query.severity = severity
-  if (status) query.status = status
+  if (status) {
+    if (status === 'moved-to-ipd') {
+      // Show ABC dogs that have been transferred to IPD
+      query.transferStatus = 'moved-to-ipd'
+    } else if (status === 'active' && caseType === 'abc') {
+      // For active ABC dogs, exclude those that have been transferred
+      query.status = 'active'
+      query.transferStatus = { $ne: 'moved-to-ipd' }
+    } else {
+      query.status = status
+    }
+  } else if (caseType === 'abc') {
+    // Default: exclude transferred ABC dogs when no status filter is specified
+    query.transferStatus = { $ne: 'moved-to-ipd' }
+  }
   if (reporter) query['reporter.name'] = new RegExp(reporter, 'i')
   if (vaccination === 'known') query['vaccination.known'] = true
   if (vaccination === 'unknown') query['vaccination.known'] = false
@@ -116,6 +131,8 @@ export async function POST(req: NextRequest) {
     }
 
     const dog = await Dog.create(data)
+    // Invalidate stats cache when new dog is created
+    invalidateStatsCache()
     return NextResponse.json(dog, { status: 201 })
   } catch (error) {
     console.error('Error creating dog:', error)
@@ -124,3 +141,6 @@ export async function POST(req: NextRequest) {
 }
 
 
+
+// PUT /api/dogs - update (handled by [id]/route.ts)
+// This is a placeholder - actual PUT requests go to /api/dogs/[id]

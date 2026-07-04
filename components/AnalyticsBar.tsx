@@ -1,8 +1,12 @@
 'use client'
 import { useEffect, useState } from 'react'
 
-export default function AnalyticsBar() {
-  const [stats, setStats] = useState<{ total: number, severe: number, recovered: number, abcSuccess?: number } | null>(null)
+interface AnalyticsBarProps {
+  activeTab?: 'ipd-opd' | 'abc'
+}
+
+export default function AnalyticsBar({ activeTab = 'ipd-opd' }: AnalyticsBarProps) {
+  const [stats, setStats] = useState<{ total: number, severe: number, recovered: number, abcSuccess?: number, ipdOpdActive?: number, abcActive?: number } | null>(null)
   const [loading, setLoading] = useState(true)
   
   useEffect(() => {
@@ -19,16 +23,24 @@ export default function AnalyticsBar() {
       }
     }
     load()
-  }, [])
+  }, [activeTab || 'ipd-opd'])
 
   const cards = [
     {
-      key: 'Total Dogs',
-      value: stats?.total ?? 0,
+      key: 'IPD/OPD Active',
+      value: stats?.ipdOpdActive ?? 0,
       icon: '🐕',
       color: 'from-blue-500 to-blue-600',
       bgColor: 'bg-blue-50 dark:bg-blue-900/20',
       textColor: 'text-blue-600 dark:text-blue-400'
+    },
+    {
+      key: 'ABC Active',
+      value: stats?.abcActive ?? 0,
+      icon: '🐾',
+      color: 'from-purple-500 to-purple-600',
+      bgColor: 'bg-purple-50 dark:bg-purple-900/20',
+      textColor: 'text-purple-600 dark:text-purple-400'
     },
     {
       key: 'Severe Cases',
@@ -49,10 +61,10 @@ export default function AnalyticsBar() {
     {
       key: 'ABC Success',
       value: stats?.abcSuccess ?? 0,
-      icon: '🐾',
-      color: 'from-purple-500 to-purple-600',
-      bgColor: 'bg-purple-50 dark:bg-purple-900/20',
-      textColor: 'text-purple-600 dark:text-purple-400'
+      icon: '🎉',
+      color: 'from-yellow-500 to-yellow-600',
+      bgColor: 'bg-yellow-50 dark:bg-yellow-900/20',
+      textColor: 'text-yellow-600 dark:text-yellow-400'
     }
   ]
 
@@ -81,9 +93,11 @@ export default function AnalyticsBar() {
             </div>
             {!loading && (
               <div className="hidden sm:block mt-3 text-xs text-gray-500 dark:text-gray-400">
-                {card.key === 'Total Dogs' && 'All admissions'}
+                {card.key === 'IPD/OPD Active' && 'Active admissions'}
+                {card.key === 'ABC Active' && 'Active cases'}
                 {card.key === 'Severe Cases' && 'High priority cases'}
                 {card.key === 'Recovered' && 'Successfully released'}
+                {card.key === 'ABC Success' && 'Released ABC cases'}
               </div>
             )}
           </div>

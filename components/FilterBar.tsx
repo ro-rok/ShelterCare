@@ -7,7 +7,7 @@ export type Filters = {
   vaccination?: 'known' | 'unknown' | ''
   reporter?: string
   q?: string
-  status?: 'active' | 'released' | 'deceased' | ''
+  status?: 'active' | 'released' | 'deceased' | 'moved-to-ipd' | ''
 }
 
 export default function FilterBar({ value, onChange, caseType }: { value: Filters, onChange: (v: Filters) => void, caseType?: 'ipd-opd' | 'abc' }) {
@@ -52,11 +52,12 @@ export default function FilterBar({ value, onChange, caseType }: { value: Filter
       </div>
       <div>
         <label className="block text-xs text-gray-500">Status</label>
-        <select className="rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2 py-1 text-sm border-gray-200 dark:border-gray-800" value={local.status || ''} onChange={e => set('status', (e.target.value || '') as 'active' | 'released' | 'deceased' | '')}>
+        <select className="rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-2 py-1 text-sm border-gray-200 dark:border-gray-800" value={local.status || ''} onChange={e => set('status', (e.target.value || '') as 'active' | 'released' | 'deceased' | 'moved-to-ipd' | '')}>
           <option value="">Any</option>
           <option value="active">Active</option>
           <option value="released">Released</option>
           <option value="deceased">Deceased</option>
+          {caseType === 'abc' && <option value="moved-to-ipd">Moved to IPD</option>}
         </select>
       </div>
       <div className="flex-1 min-w-[200px]">

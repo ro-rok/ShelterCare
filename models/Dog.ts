@@ -6,6 +6,26 @@ export interface Reporter {
   address?: string
 }
 
+export interface TreatmentEntry {
+  date: Date
+  text: string
+  enteredBy: {
+    userId: string
+    name: string
+  }
+  enteredAt: Date
+}
+
+export interface TransferLink {
+  linkedRecordId: mongoose.Types.ObjectId
+  transferDate: Date
+  transferredBy: {
+    userId: string
+    name: string
+  }
+  direction: 'abc-to-ipd' | 'ipd-from-abc'
+}
+
 export interface Vaccination {
   known: boolean
   rabies?: boolean
@@ -79,6 +99,20 @@ export interface DogDocument extends mongoose.Document {
   earNotching?: boolean
   microchipped?: boolean
   vaccinationDate?: Date
+  // Treatment tracking fields
+  treatments: TreatmentEntry[]
+  // GPS location photo fields
+  gpsPickupLocationPhoto?: string
+  gpsDropLocationPhoto?: string
+  // Pickup and drop fields
+  pickupBy?: string
+  dropBackBy?: string
+  // Microchip number field
+  microchipNumber?: string
+  // Transfer fields
+  transferredFromKennel?: string
+  transferLink?: TransferLink
+  transferStatus?: 'none' | 'moved-to-ipd' | 'moved-from-abc'
   createdAt: Date
   updatedAt: Date
 }
@@ -87,6 +121,30 @@ const ReporterSchema = new Schema<Reporter>({
   name: String,
   contact: String,
   address: String,
+}, { _id: false })
+
+const TreatmentEntrySchema = new Schema<TreatmentEntry>({
+  date: { type: Date, required: true },
+  text: { type: String, required: true },
+  enteredBy: {
+    userId: { type: String, required: true },
+    name: { type: String, required: true }
+  },
+  enteredAt: { type: Date, default: () => new Date() }
+}, { _id: false })
+
+const TransferLinkSchema = new Schema<TransferLink>({
+  linkedRecordId: { type: Schema.Types.ObjectId, ref: 'Dog', required: true },
+  transferDate: { type: Date, required: true },
+  transferredBy: {
+    userId: { type: String, required: true },
+    name: { type: String, required: true }
+  },
+  direction: { 
+    type: String, 
+    enum: ['abc-to-ipd', 'ipd-from-abc'], 
+    required: true 
+  }
 }, { _id: false })
 
 const VaccinationSchema = new Schema<Vaccination>({
@@ -159,7 +217,32 @@ const DogSchema = new Schema<DogDocument>({
   earNotching: Boolean,
   microchipped: Boolean,
   vaccinationDate: Date,
+  // Treatment tracking fields
+  treatments: { type: [TreatmentEntrySchema], default: [] },
+  // GPS location photo fields
+  gpsPickupLocationPhoto: String,
+  gpsDropLocationPhoto: String,
+  // Pickup and drop fields
+  pickupBy: String,
+  dropBackBy: String,
+  // Microchip number field
+  microchipNumber: String,
+  // Transfer fields
+  transferredFromKennel: String,
+  transferLink: TransferLinkSchema,
+  transferStatus: { 
+    type: String, 
+    enum: ['none', 'moved-to-ipd', 'moved-from-abc'], 
+    default: 'none' 
+  },
 }, { timestamps: true })
+
+// Add indexes for performance
+DogSchema.index({ admissionDate: 1 })
+DogSchema.index({ status: 1 })
+DogSchema.index({ 'treatments.date': 1 })
+// Compound index for pending treatments query optimization
+DogSchema.index({ status: 1, admissionDate: 1 })
 
 export default models.Dog || model<DogDocument>('Dog', DogSchema)
 

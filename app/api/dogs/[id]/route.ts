@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Dog from '@/models/Dog'
 import { connectDB } from '@/lib/db'
 import { computeSeverity } from '@/utils/severity'
+import { invalidateStatsCache } from '@/app/api/dogs/stats/route'
 
 // GET /api/dogs/[id]
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -12,37 +13,41 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   return NextResponse.json(dog)
 }
 
-// PUT /api/dogs/[id] - limited updates (drip, blood test fields, reports, remarks)
+// PUT /api/dogs/[id] - update dog record
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   await connectDB()
   const { id } = await params
   const body = await req.json()
 
+  // Allow updating all fields except _id, createdAt, updatedAt
   const allowed: Record<string, any> = {}
-  if ('lastDripTime' in body) allowed.lastDripTime = body.lastDripTime
-  if ('remarks' in body) allowed.remarks = body.remarks
-  if ('status' in body) {
-    allowed.status = body.status
-    // Business rule: Only active dogs can have pending remarks
-    // Clear pending remarks flag when dog is released or deceased
-    if (body.status === 'released' || body.status === 'deceased') {
-      allowed.remarksPending = false
+  const allowedFields = [
+    'name', 'age', 'gender', 'identificationMark', 'photos', 'pickupLocality',
+    'reporter', 'admissionDate', 'vaccination', 'health', 'generalCondition',
+    'remarks', 'bloodTest', 'lastFeedingTime', 'surgeryTime', 'prescription',
+    'prescriptionImages', 'prescriptionPdfs', 'releaseDate', 'severity',
+    'lastDripTime', 'remarksPending', 'status', 'admittedBy', 'abcCase',
+    'deceased', 'caseType', 'tokenNumber', 'feederName', 'feederContact',
+    'pickupCabDriver', 'kennelCluster', 'earNotching', 'microchipped',
+    'vaccinationDate', 'treatments', 'gpsPickupLocationPhoto', 'gpsDropLocationPhoto',
+    'pickupBy', 'dropBackBy', 'microchipNumber', 'transferredFromKennel',
+    'transferLink', 'transferStatus', 'causeOfDeath'
+  ]
+
+  for (const field of allowedFields) {
+    if (field in body) {
+      allowed[field] = body[field]
     }
   }
-  if ('deceased' in body) allowed.deceased = body.deceased
-  if ('bloodTest' in body) {
-    const bt = body.bloodTest || {}
-    allowed['bloodTest.required'] = bt.required
-    if (bt.tests) allowed['bloodTest.tests'] = bt.tests
-    if (bt.lastReportDate) allowed['bloodTest.lastReportDate'] = bt.lastReportDate
-    if (bt.reports) allowed['bloodTest.reports'] = bt.reports
-  }
-  if (Array.isArray(body.prescriptionImages)) allowed.prescriptionImages = body.prescriptionImages
 
-  // Auto recompute severity if generalCondition provided in limited update
+  // Auto recompute severity if generalCondition provided
   if (Array.isArray(body.generalCondition)) {
-    allowed.generalCondition = body.generalCondition
     allowed.severity = computeSeverity(body.generalCondition)
+  }
+
+  // Invalidate stats cache when status changes
+  if ('status' in body) {
+    invalidateStatsCache()
   }
 
   const updated = await Dog.findByIdAndUpdate(id, { $set: allowed }, { new: true })

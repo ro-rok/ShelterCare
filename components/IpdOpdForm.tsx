@@ -1,8 +1,11 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import UploadButton from './UploadButton'
 import PdfUpload from './PdfUpload'
 import LoadingButton from './LoadingButton'
+import TreatmentList from './TreatmentList'
+import ShareDialog from './ShareDialog'
 import toast from 'react-hot-toast'
 import Image from 'next/image'
 import type { DogDocument } from '@/models/Dog'
@@ -12,8 +15,10 @@ type FormDog = Partial<DogDocument>
 const TESTS = ['CBC','KFT','LFT','Parvo Rapid','PCR','Distemper','Others']
 
 export default function IpdOpdForm({ initial, onSaved, onCancel }: { initial?: Partial<FormDog>, onSaved: (dog: DogDocument) => void, onCancel?: () => void }) {
+  const router = useRouter()
   const [user, setUser] = useState<{ designation: string; is_admin: boolean } | null>(null)
   const [otherCondition, setOtherCondition] = useState('')
+  const [showShareDialog, setShowShareDialog] = useState(false)
   
   // Helper function to format date for datetime-local input
   const formatDateForInput = (date: Date | string | undefined): string => {
@@ -89,6 +94,8 @@ export default function IpdOpdForm({ initial, onSaved, onCancel }: { initial?: P
   const set = (k: keyof FormDog, v: unknown) => setData((prev: FormDog) => ({ ...prev, [k]: v }))
   const setNested = (k: keyof FormDog, sub: string, v: unknown) => setData((prev: FormDog) => ({ ...prev, [k]: { ...(prev[k] as any), [sub]: v } }))
 
+  const isLocked = data.status === 'released' || data.status === 'deceased' || data.transferStatus === 'moved-to-ipd'
+
   const setHealthCheckbox = (field: string, checked: boolean) => {
     setData((prev: FormDog) => ({
       ...prev,
@@ -107,6 +114,26 @@ export default function IpdOpdForm({ initial, onSaved, onCancel }: { initial?: P
     'TVT','Mammary Tumor','Aural Fracture','Fracture','Anemia'
   ], [])
 
+  const handleTreatmentUpdate = (date: Date, text: string) => {
+    const dateKey = date.toISOString().split('T')[0]
+    const existingTreatment = (data.treatments || []).find(t => 
+      new Date(t.date).toISOString().split('T')[0] === dateKey
+    )
+    
+    if (existingTreatment) {
+      existingTreatment.text = text
+      set('treatments', [...(data.treatments || [])])
+    } else {
+      const newTreatment: any = {
+        date: date,
+        text: text,
+        enteredBy: { userId: 'pending', name: 'Pending' },
+        enteredAt: new Date()
+      }
+      set('treatments', [...(data.treatments || []), newTreatment])
+    }
+  }
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
@@ -117,7 +144,15 @@ export default function IpdOpdForm({ initial, onSaved, onCancel }: { initial?: P
     }
     
     try {
-      const res = await fetch('/api/dogs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      // If updating existing dog, use PUT; otherwise use POST
+      const method = data._id ? 'PUT' : 'POST'
+      const url = data._id ? `/api/dogs/${data._id}` : '/api/dogs'
+      
+      const res = await fetch(url, { 
+        method, 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify(data) 
+      })
       const json = await res.json()
       if (!res.ok) throw new Error(json.message || 'Failed to save')
       toast.success('Dog saved')
@@ -130,25 +165,74 @@ export default function IpdOpdForm({ initial, onSaved, onCancel }: { initial?: P
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
+      {/* Linked Record Navigation */}
+      {data.transferStatus === 'moved-from-abc' && data.transferLink?.linkedRecordId ? (
+        <div className="rounded-md border border-green-200 bg-green-50 dark:bg-green-900/20 dark:border-green-800 px-4 py-3 flex items-center justify-between">
+          <div>
+            <p className="text-sm text-green-800 dark:text-green-200 font-medium">This dog was transferred from ABC</p>
+            <p className="text-xs text-green-600 dark:text-green-300 mt-1">View the original ABC record for admission details</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => router.push(`/dogs/${String(data.transferLink?.linkedRecordId)}`)}
+            className="ml-4 rounded-md bg-green-600 text-white px-3 py-2 text-sm font-medium hover:bg-green-700 transition-colors whitespace-nowrap"
+          >
+            View ABC Record
+          </button>
+        </div>
+      ) : null}
+
+      {/* Released Status Banner */}
+      {isLocked && (
+        <div className="rounded-md border border-red-200 bg-red-50 dark:bg-red-900/20 dark:border-red-800 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <svg className="w-5 h-5 text-red-600 dark:text-red-400" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
+            </svg>
+            <div>
+              <p className="text-sm text-red-800 dark:text-red-200 font-medium">Record Locked</p>
+              <p className="text-xs text-red-600 dark:text-red-300 mt-1">
+                {data.status === 'released' && 'This dog has been released. No changes can be made.'}
+                {data.status === 'deceased' && 'This dog has been marked as deceased. No changes can be made.'}
+                {data.transferStatus === 'moved-to-ipd' && 'This dog has been transferred to IPD. No changes can be made.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Share Button */}
+      {data._id ? (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setShowShareDialog(true)}
+            className="rounded-md bg-green-600 text-white px-4 py-2 text-sm font-medium hover:bg-green-700 transition-colors"
+          >
+            💬 Share
+          </button>
+        </div>
+      ) : null}
+
       <section className="grid gap-4 md:grid-cols-2">
         <div>
           <label className="block text-sm font-medium">Pet Name *</label>
-          <input required className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.name} onChange={e => set('name', e.target.value)} />
+          <input required disabled={isLocked} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50 disabled:cursor-not-allowed" value={data.name} onChange={e => set('name', e.target.value)} />
         </div>
         <div>
           <label className="block text-sm font-medium">Age</label>
-          <input type="number" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.age || ''} onChange={e => set('age', e.target.value ? Number(e.target.value) : undefined)} />
+          <input type="number" disabled={isLocked} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50 disabled:cursor-not-allowed" value={data.age || ''} onChange={e => set('age', e.target.value ? Number(e.target.value) : undefined)} />
         </div>
         <div>
           <label className="block text-sm font-medium">Gender</label>
           <div className="mt-1 flex gap-3 text-sm">
-            <label className="flex items-center gap-2"><input type="radio" checked={data.gender==='male'} onChange={() => set('gender','male')} /> Male</label>
-            <label className="flex items-center gap-2"><input type="radio" checked={data.gender==='female'} onChange={() => set('gender','female')} /> Female</label>
+            <label className="flex items-center gap-2"><input type="radio" disabled={isLocked} checked={data.gender==='male'} onChange={() => set('gender','male')} /> Male</label>
+            <label className="flex items-center gap-2"><input type="radio" disabled={isLocked} checked={data.gender==='female'} onChange={() => set('gender','female')} /> Female</label>
           </div>
         </div>
         <div>
           <label className="block text-sm font-medium">Identification Mark</label>
-          <input className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.identificationMark || ''} onChange={e => set('identificationMark', e.target.value)} />
+          <input disabled={isLocked} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50 disabled:cursor-not-allowed" value={data.identificationMark || ''} onChange={e => set('identificationMark', e.target.value)} />
         </div>
         <div className="md:col-span-2">
           <label className="block text-sm font-medium mb-2">Photos *</label>
@@ -274,10 +358,16 @@ export default function IpdOpdForm({ initial, onSaved, onCancel }: { initial?: P
             <option value="High">High</option>
           </select>
         </div>
-        <div className="md:col-span-2">
-          <label className="block text-sm font-medium">Remarks {user?.designation==='paravet' && <span className="text-xs text-gray-500">(Doctor only)</span>}</label>
-          <textarea rows={3} disabled={user?.designation==='paravet'} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={data.remarks || ''} onChange={e => set('remarks', e.target.value)} placeholder={user?.designation==='paravet' ? 'Only doctors can add remarks' : ''} />
+        <div>
+          <label className="block text-sm font-medium">Pickup Cab Driver</label>
+          <input className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.pickupCabDriver || ''} onChange={e => set('pickupCabDriver', e.target.value)} />
         </div>
+        {data.transferStatus === 'moved-from-abc' && (
+          <div>
+            <label className="block text-sm font-medium">Transferred From Kennel</label>
+            <input readOnly className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 opacity-50 cursor-not-allowed" value={data.transferredFromKennel || ''} />
+          </div>
+        )}
         <div>
           <label className="block text-sm font-medium">Blood Test</label>
           <div className="mt-1 flex items-center gap-3 text-sm">
@@ -367,6 +457,20 @@ export default function IpdOpdForm({ initial, onSaved, onCancel }: { initial?: P
         </div>
       </section>
 
+      {data._id && data.admissionDate ? (
+        <section className="border-t border-gray-200 dark:border-gray-800 pt-6">
+          <TreatmentList
+            admissionDate={new Date(data.admissionDate)}
+            releaseDate={data.releaseDate ? new Date(data.releaseDate) : undefined}
+            treatments={data.treatments || []}
+            onTreatmentChange={handleTreatmentUpdate}
+            userDesignation={user?.designation}
+            transferDate={data.transferLink?.transferDate ? new Date(data.transferLink.transferDate) : undefined}
+            isTransferredFromAbc={data.transferStatus === 'moved-from-abc'}
+          />
+        </section>
+      ) : null}
+
       <div className="flex items-center justify-end gap-3">
         {onCancel && (
           <button
@@ -377,10 +481,19 @@ export default function IpdOpdForm({ initial, onSaved, onCancel }: { initial?: P
             Cancel
           </button>
         )}
-        <LoadingButton type="submit" variant="primary">
+        <LoadingButton type="submit" variant="primary" disabled={isLocked}>
           Save Dog
         </LoadingButton>
       </div>
+
+      {/* Share Dialog */}
+      {data._id ? (
+        <ShareDialog
+          open={showShareDialog}
+          dog={data as DogDocument}
+          onClose={() => setShowShareDialog(false)}
+        />
+      ) : null}
     </form>
   )
 }
