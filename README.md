@@ -10,7 +10,6 @@ A production-ready Next.js (App Router) app for managing dog shelter medical rec
 
 ## Getting Started
 1. Install deps
-
 ```bash
 
 pnpm i # or npm i / yarn
