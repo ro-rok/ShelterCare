@@ -1,179 +1,185 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import {
-  addDemoTreatment, admitDemoCase, attachDemoDocument, cancelDemoNotification, closeDemoCase, correctDemoDemographics,
-  detachDemoDocument, requeueDemoNotification, reopenDemoCase, runDemoScheduler, runDemoWorker,
-  switchDemoRole, transferDemoCase, DemoRuleError,
-} from '../../demo/src/demo/actions'
-import { seedDemoState } from '../../demo/src/demo/seed'
-import { DEMO_STORAGE_KEY, DemoStore } from '../../demo/src/demo/storage'
-import type { DemoState } from '../../demo/src/demo/types'
+import { ApiError, type Api } from '@/components/rounds/model/api'
+import { demoApi } from '../../demo/src/rounds/engine/api'
+import { DEMO_PASSPHRASE, seed } from '../../demo/src/rounds/engine/seed'
+import { DEMO_STORAGE_KEY, Store, type StorageLike } from '../../demo/src/rounds/engine/store'
 
-class MemoryStorage {
+class MemoryStorage implements StorageLike {
   data = new Map<string, string>()
   getItem(key: string) { return this.data.get(key) ?? null }
   setItem(key: string, value: string) { this.data.set(key, value) }
   removeItem(key: string) { this.data.delete(key) }
 }
-
-class QuotaStorage extends MemoryStorage {
-  override setItem(key: string, value: string): void {
-    if (key !== `${DEMO_STORAGE_KEY}.probe`) throw new Error('QuotaExceededError')
-    super.setItem(key, value)
-  }
+class FullStorage extends MemoryStorage {
+  override setItem() { throw new Error('QuotaExceededError') }
 }
 
-const highAdmission = { caseType: 'ipd-opd' as const, name: 'Synthetic High', conditions: ['CKD'] }
+const fixtures = { image: { portrait: 'p', gps: 'g', prescription: 'r', report: 'x' }, pdf: 'f' }
+function demo(role: 'paravet' | 'doctor' | 'admin' = 'paravet', storage: StorageLike | null = new MemoryStorage()) {
+  const store = new Store(storage)
+  store.latency = 0
+  store.actorId = { paravet: 'u-asha', doctor: 'u-ira', admin: 'u-kabir' }[role]
+  return { store, api: demoApi(store, fixtures) }
+}
+const code = (promise: Promise<unknown>) => promise.then(() => 'no error', (e: unknown) => (e instanceof ApiError ? e.code : String(e)))
+const record = async (api: Api, id: string) => (await api.getCase(id)).record
+const png = () => new File([new Uint8Array([137, 80, 78, 71])], 'sample.png', { type: 'image/png' })
 
 describe('browser-local demo store', () => {
-  it('seeds on first visit and persists actions across a reload', () => {
-    const backing = new MemoryStorage()
-    const first = new DemoStore(backing)
-    expect(first.mode).toBe('persistent')
-    expect(first.state.cases.length).toBeGreaterThanOrEqual(3)
-    first.update(state => addDemoTreatment(state, state.cases[0].id, 'synthetic persistent observation'))
-    const second = new DemoStore(backing)
-    expect(second.state.cases[0].treatments.some(treatment => treatment.notes.includes('persistent'))).toBe(true)
+  it('keeps changes across a reload and resets to the invented records', async () => {
+    const backing = new MemoryStorage(), { store, api } = demo('paravet', backing)
+    await api.recordTreatment('bruno', (await record(api, 'bruno')).version, 'Ate half a bowl.')
+    expect(new Store(backing).state.cases.find(c => c.id === 'bruno')!.treatments.at(-1)!.text).toBe('Ate half a bowl.')
+    store.reset()
+    expect(backing.data.size).toBe(0)
+    expect(store.state.cases.find(c => c.id === 'bruno')!.treatments.at(-1)!.text).not.toBe('Ate half a bowl.')
   })
 
-  it('quarantines malformed and incompatible storage instead of trusting or merging it', () => {
-    const backing = new MemoryStorage()
-    backing.setItem(DEMO_STORAGE_KEY, '{"schemaVersion":99,"savedAt":"x","state":{}}')
-    const corrupted = new DemoStore(backing)
-    expect(corrupted.mode).toBe('corrupted')
-    expect(backing.getItem(DEMO_STORAGE_KEY)).toBeNull()
-    expect(backing.getItem(`${DEMO_STORAGE_KEY}.corrupted`)).toContain('"schemaVersion":99')
-    corrupted.reset()
-    expect(backing.getItem(`${DEMO_STORAGE_KEY}.corrupted`)).toBeNull()
-    expect(corrupted.mode).toBe('persistent')
-    expect(new DemoStore(backing).mode).toBe('persistent')
-  })
-
-  it('refuses growth beyond the versioned browser-storage schema instead of corrupting the next visit', () => {
-    const backing = new MemoryStorage()
-    const store = new DemoStore(backing)
-    while (store.state.cases.length < 100) {
-      store.update(state => admitDemoCase(state, { caseType: 'ipd-opd', name: `Synthetic ${store.state.cases.length}`, conditions: [] }))
+  it('sets aside data it cannot trust instead of merging it', () => {
+    for (const raw of ['not json', '{"schema":2,"cases":[]}', JSON.stringify({ ...seed(), extra: true })]) {
+      const backing = new MemoryStorage()
+      backing.setItem(DEMO_STORAGE_KEY, raw)
+      const store = new Store(backing)
+      expect(store.mode).toBe('corrupted')
+      expect(backing.getItem(DEMO_STORAGE_KEY)).toBeNull()
+      expect(backing.getItem(`${DEMO_STORAGE_KEY}.corrupted`)).toBe(raw)
+      expect(store.state.cases.length).toBeGreaterThan(10)
     }
-    expect(() => store.update(state => admitDemoCase(state, { caseType: 'ipd-opd', name: 'Synthetic overflow', conditions: [] }))).toThrow(/safety limits/)
-    expect(store.state.cases).toHaveLength(100)
-    const reloaded = new DemoStore(backing)
-    expect(reloaded.mode).toBe('persistent')
-    expect(reloaded.state.cases).toHaveLength(100)
   })
 
-  it('surfaces quota failure as a degraded temporary session', () => {
-    const store = new DemoStore(new QuotaStorage())
-    expect(['temporary', 'degraded']).toContain(store.mode)
-    store.update(state => switchDemoRole(state, 'doctor'))
-    expect(store.mode).toBe('degraded')
-    expect(store.persistenceMessage).toContain('Could not persist')
-  })
-})
-
-describe('demo workflow and role simulation', () => {
-  it('enforces the simulated role boundary', () => {
-    let state: DemoState = new DemoStore(new MemoryStorage()).state
-    state = switchDemoRole(state, 'paravet')
-    expect(() => transferDemoCase(state, state.cases[0].id)).toThrow(DemoRuleError)
-    expect(() => reopenDemoCase(state, state.cases[2].id, 'synthetic reopen reason')).toThrow(DemoRuleError)
-    state = switchDemoRole(state, 'admin')
-    expect(canReopen(state)).toBe(true)
-  })
-
-  it('supports admission, correction, treatment, transfer, release, reopen and audit inspection', () => {
-    let state = new DemoStore(new MemoryStorage()).state
-    state = switchDemoRole(state, 'doctor')
-    state = admitDemoCase(state, highAdmission)
-    const admitted = state.cases[0]
-    expect(admitted.severity).toBe('High')
-    state = correctDemoDemographics(state, admitted.id, { name: 'Synthetic Corrected', age: 4 }, 'synthetic wrong age')
-    state = addDemoTreatment(state, admitted.id, 'synthetic treatment observation')
-    expect(state.cases[0].treatments[0].notes).toContain('treatment')
-    state = closeDemoCase(state, admitted.id, 'synthetic recovery release')
-    expect(state.cases[0].status).toBe('released')
-    state = switchDemoRole(state, 'admin')
-    state = reopenDemoCase(state, admitted.id, 'synthetic reopen review')
-    expect(state.cases[0].status).toBe('active')
-    expect(state.audits.map(entry => entry.operation)).toEqual(expect.arrayContaining(['case.admit', 'case.correct-demographics', 'treatment.record', 'case.release', 'case.reopen']))
-  })
-
-  it('restricts synthetic clinical PDF association to doctor and administrator roles', () => {
-    const paravet = seedDemoState()
-    expect(() => attachDemoDocument(paravet, 'case-ipd-1', 'bloodTest.reports')).toThrow(DemoRuleError)
-    const doctor = { ...seedDemoState(), role: 'doctor' as const }
-    const next = attachDemoDocument(doctor, 'case-ipd-1', 'bloodTest.reports')
-    const report = next.documents.find(item => item.field === 'bloodTest.reports')
-    expect(report?.kind).toBe('pdf')
-    expect(next.cases.find(item => item.id === 'case-ipd-1')?.bloodTestReports).toContain(report?.id)
-  })
-
-  it('enforces bounded synthetic document counts', () => {
-    let state = switchDemoRole(seedDemoState(), 'doctor')
-    for (let index = 0; index < 10; index += 1) state = attachDemoDocument(state, 'case-ipd-1', 'bloodTest.reports')
-    expect(() => attachDemoDocument(state, 'case-ipd-1', 'bloodTest.reports')).toThrow(/maximum 10/)
-  })
-
-  it('transfers ABC to a linked IPD episode and preserves document metadata on detach', () => {
-    let state = new DemoStore(new MemoryStorage()).state
-    state = switchDemoRole(state, 'doctor')
-    const source = state.cases.find(item => item.caseType === 'abc')!
-    state = transferDemoCase(state, source.id)
-    const moved = state.cases.find(item => item.id === source.id)!
-    const successor = state.cases.find(item => item.id === moved.successorId)!
-    expect(successor.caseType).toBe('ipd-opd')
-    expect(successor.caseId).toBe(source.caseId)
-    expect(state.audits.map(entry => entry.operation)).toEqual(expect.arrayContaining(['case.transfer-out', 'case.transfer-in']))
-
-    const documentId = successor.photos[0]
-    state = detachDemoDocument(state, documentId, 'synthetic wrong animal')
-    const document = state.documents.find(item => item.id === documentId)!
-    expect(document).toMatchObject({ state: 'detached', detachReason: 'synthetic wrong animal' })
-    expect(state.cases.filter(item => item.caseId === source.caseId).every(item => !item.photos.includes(documentId))).toBe(true)
-  })
-})
-
-describe('demo notification lifecycle', () => {
-  it('schedules deterministic jobs once and simulates success and retry', () => {
-    let state = new DemoStore(new MemoryStorage()).state
-    state = runDemoScheduler(state)
-    expect(state.notifications.length).toBe(2) // seeded high-severity case also requires blood tests
-    state = runDemoScheduler(state)
-    expect(state.notifications.length).toBe(2)
-    state = runDemoWorker(state)
-    expect(state.notifications.map(job => job.status).sort()).toEqual(['retryable', 'simulated'])
-    state = {
-      ...state,
-      notifications: state.notifications.map(job => job.status === 'retryable' ? { ...job, nextAttemptAt: new Date(0).toISOString() } : job),
+  it('replaces records written on another day or by the earlier demo', () => {
+    const backing = new MemoryStorage()
+    for (const raw of [JSON.stringify({ ...seed(), seededOn: '2001-01-01', seq: 9999 }), '{"schemaVersion":1}']) {
+      backing.setItem(DEMO_STORAGE_KEY, raw)
+      const store = new Store(backing)
+      expect(store.mode).toBe('persistent')
+      expect(store.state.seq).toBe(1000)
     }
-    state = runDemoWorker(state)
-    expect(state.notifications.find(job => job.scenario === 'retryable-then-success')).toMatchObject({ status: 'simulated', attempts: 2 })
   })
 
-  it('demonstrates permanent failure, uncertainty, cancellation and administrative requeue', () => {
-    let state = new DemoStore(new MemoryStorage()).state
-    state = switchDemoRole(state, 'doctor')
-    state = admitDemoCase(state, { ...highAdmission, name: 'Synthetic Two' })
-    state = admitDemoCase(state, { ...highAdmission, name: 'Synthetic Three' })
-    state = runDemoScheduler(state)
-    state = runDemoWorker(state)
-    expect(state.notifications.some(job => job.status === 'failed' && job.lastErrorClass === 'permanent-provider-rejection')).toBe(true)
-    expect(state.notifications.some(job => job.status === 'uncertain')).toBe(true)
-
-    state = switchDemoRole(state, 'admin')
-    const uncertain = state.notifications.find(job => job.status === 'uncertain')!
-    state = cancelDemoNotification(state, uncertain.id, 'synthetic operator cancellation')
-    expect(state.notifications.find(job => job.id === uncertain.id)).toMatchObject({ status: 'cancelled', cancellationReason: 'synthetic operator cancellation' })
-    const failed = state.notifications.find(job => job.status === 'failed')!
-    state = requeueDemoNotification(state, failed.id, 'synthetic operator retry')
-    expect(state.notifications.find(job => job.id === failed.id)).toMatchObject({ status: 'pending' })
+  it('carries on in memory when the browser refuses to save', async () => {
+    const full = demo('paravet', new FullStorage())
+    await full.api.recordTreatment('bruno', (await record(full.api, 'bruno')).version, 'Kept in memory only.')
+    expect(full.store.mode).toBe('degraded')
+    expect((await record(full.api, 'bruno')).treatments.at(-1)!.text).toBe('Kept in memory only.')
+    expect(demo('paravet', null).store.mode).toBe('temporary')
   })
 })
 
-function canReopen(state: DemoState) {
-  try {
-    reopenDemoCase(state, state.cases[2].id, 'synthetic reopen reason')
-    return true
-  } catch {
-    return false
-  }
-}
+describe('simulated roles and record rules', () => {
+  it('signs in only with the demo passphrase', async () => {
+    const { store, api } = demo()
+    store.actorId = null
+    expect(await code(api.login('paravet@example.test', 'wrong'))).toBe('INVALID_CREDENTIALS')
+    expect(await api.session()).toBeNull()
+    expect((await api.login('paravet@example.test', DEMO_PASSPHRASE)).role).toBe('paravet')
+  })
+
+  it('refuses what a role may not do', async () => {
+    const paravet = demo('paravet').api
+    for (const attempt of [paravet.listStaff(), paravet.listJobs(1), paravet.adminAudit(1), paravet.history('bruno', 1), paravet.archive('bruno', 0, 'duplicate record')]) {
+      expect(await code(attempt)).toBe('FORBIDDEN')
+    }
+    const bruno = await record(paravet, 'bruno')
+    expect(await code(paravet.updateCase('bruno', bruno.version, { severity: 'Low' }))).toBe('FIELD_FORBIDDEN')
+    expect(await code(demo('doctor').api.listStaff())).toBe('FORBIDDEN')
+  })
+
+  it('never overwrites a record that moved on', async () => {
+    const { api } = demo('doctor')
+    const opened = (await record(api, 'bruno')).version
+    await api.recordTreatment('bruno', opened, 'First note.')
+    expect(await code(api.recordTreatment('bruno', opened, 'Second note.'))).toBe('VERSION_CONFLICT')
+    expect((await record(api, 'bruno')).treatments.at(-1)!.text).toBe('First note.')
+  })
+
+  it('reports a lost response as unknown although the change was applied', async () => {
+    const { store, api } = demo()
+    const version = (await record(api, 'chikki')).version
+    store.writeFault = 'no-response'
+    expect(await code(api.recordTreatment('chikki', version, 'Came off the mat.'))).toBe('NO_RESPONSE')
+    expect((await record(api, 'chikki')).treatments.at(-1)!.text).toBe('Came off the mat.')
+  })
+
+  it('admits once for one key, and keeps only a small sample photo', async () => {
+    const { store, api } = demo('doctor')
+    const input = { caseType: 'ipd-opd' as const, name: 'Synthetic High', generalCondition: ['CKD'] }
+    const photos = [{ id: 'photo-1', key: 'photo-key-00000001', file: png() }]
+    const first = await api.admit(input, photos, 'admission-key-00001')
+    const again = await api.admit(input, photos, 'admission-key-00001')
+    expect(first.replayed).toBe(false)
+    expect(again).toMatchObject({ replayed: true, record: { id: first.record.id } })
+    expect(first.record.severity).toBe('High')
+    expect(store.state.docs.filter(d => d.name === 'sample.png')).toHaveLength(1)
+    expect(await code(api.admit(input, [], 'admission-key-00002'))).toBe('VALIDATION_FAILED')
+  })
+
+  it('moves an ABC case to a linked IPD episode with its history, and corrects with a reason', async () => {
+    const { api } = demo('doctor')
+    const source = await record(api, 'abc-2041')
+    const { successorId } = await api.transfer(source.id, source.version, 'Moderate', 'transfer-key-000001')
+    const view = await api.getCase(successorId)
+    expect(view.episodes.map(c => c.id)).toEqual(['abc-2041', successorId])
+    expect(view.record.treatments).toHaveLength(source.treatments.length)
+    expect((await record(api, 'abc-2041')).transferStatus).toBe('moved-to-ipd')
+
+    const entry = view.record.treatments[0]!
+    expect(await code(api.correctTreatment(successorId, view.record.version, { day: entry.date!, entryId: entry.entryId, text: 'Corrected.', reason: 'no' }))).toBe('VALIDATION_FAILED')
+    await api.correctTreatment(successorId, view.record.version, { day: entry.date!, entryId: entry.entryId, text: 'Corrected.', reason: 'Wrong animal noted' })
+    expect((await api.history(successorId, 1)).items.map(a => a.reason)).toContain('Wrong animal noted')
+  })
+
+  it('closes and reopens a case only with the typed confirmation', async () => {
+    const { api } = demo('admin')
+    await api.release('kaali', (await record(api, 'kaali')).version, {})
+    const closed = await record(api, 'kaali')
+    expect(closed.status).toBe('released')
+    expect(await code(api.recordTreatment('kaali', closed.version, 'Late note.'))).toBe('RECORD_CLOSED')
+    expect(await code(api.reopen('kaali', closed.version, 'Returned with a wound', 'yes'))).toBe('VALIDATION_FAILED')
+    await api.reopen('kaali', closed.version, 'Returned with a wound', 'REOPEN')
+    expect((await record(api, 'kaali')).status).toBe('active')
+  })
+})
+
+describe('simulated documents and notifications', () => {
+  it('keeps doctor documents from a paravet and detaches without deleting', async () => {
+    const paravet = demo('paravet').api
+    const pdf = new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' })
+    expect(await code(paravet.upload('bruno', 'bloodTest.reports', pdf, 'upload-key-0000001'))).toBe('FIELD_FORBIDDEN')
+
+    const { store, api } = demo('doctor')
+    await api.upload('bruno', 'bloodTest.reports', pdf, 'upload-key-0000002')
+    await api.upload('bruno', 'bloodTest.reports', pdf, 'upload-key-0000002')
+    const added = store.state.docs.filter(d => d.name === 'report.pdf')
+    expect(added).toHaveLength(1)
+    await api.detach(added[0]!.ref, added[0]!.version, 'Attached to the wrong case', 'DETACH')
+    expect(store.state.docs.find(d => d.ref === added[0]!.ref)!.state).toBe('detached')
+    expect((await record(api, 'bruno')).media.map(m => m.value)).not.toContain(added[0]!.ref)
+  })
+
+  it('completes jobs as simulated only, and never claims delivery', async () => {
+    const { store, api } = demo('admin')
+    await api.queueJob('Kennel deep clean at 15:00', 'job-key-0000000001')
+    await api.queueJob('Kennel deep clean at 15:00', 'job-key-0000000001')
+    expect((await api.listJobs(1)).items.filter(j => j.status === 'pending')).toHaveLength(2)
+    await api.runJobs!()
+    expect(store.state.jobs.some(j => j.status === 'pending' || j.status === 'retryable')).toBe(false)
+    expect(store.state.jobs.map(j => j.status)).not.toContain('sent')
+    const failed = store.state.jobs.find(j => j.status === 'failed')!
+    expect(await code(api.requeueJob(failed.id, 'Try once more'))).toBe('INVALID_STATE')
+  })
+})
+
+describe('demo isolation', () => {
+  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []))
+
+  it('imports no server code, production adapter or environment variable', () => {
+    for (const file of files('demo/src')) {
+      const source = readFileSync(file, 'utf8')
+      expect(source, file).not.toMatch(/from '[^']*(?:lib\/client|lib\/services|lib\/auth|\/models\/|components\/rounds\/production|mongoose|next\/)[^']*'/)
+      expect(source, file).not.toMatch(/process\.env|import\.meta\.env|fetch\(/)
+    }
+  })
+})

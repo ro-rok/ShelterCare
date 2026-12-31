@@ -3,7 +3,7 @@
 A Next.js app for running an animal shelter: admissions, ABC and IPD/OPD episodes, daily treatments, ABC-to-IPD transfer, staff accounts and alerts. Single shelter, deployable to Vercel with MongoDB Atlas.
 
 ## Tech
-- Next.js 16 App Router, TypeScript, Tailwind CSS
+- Next.js 16 App Router, TypeScript, plain CSS. The staff app is in `components/rounds/`; its HTTP adapter is `lib/client/rounds-http.ts`
 - Mongoose 9 / MongoDB (**a replica set is required**, because writes use transactions; Atlas, including the free tier, is one)
 - Cloudinary authenticated document storage; persistent simulated notification jobs (real WhatsApp delivery is not implemented in Stage 3)
 
@@ -122,7 +122,7 @@ npm run demo:preview
 npm run check:demo
 ```
 
-It uses versioned localStorage only: no MongoDB, production cookies, Cloudinary, Twilio/Meta, production API mutations or real personal data. Visitors can switch simulated roles and reset the demo. It does not demonstrate real transaction guarantees; those are evidenced by the backend replica-set tests. See [docs/DEMO.md](docs/DEMO.md).
+It holds the website at `/` and a guided demo of the app at `/app/`. It uses versioned localStorage only: no MongoDB, production cookies, Cloudinary, Twilio/Meta, production API mutations or real personal data. Visitors can switch simulated roles and reset the demo. It does not demonstrate real transaction guarantees; those are evidenced by the backend replica-set tests. See [docs/DEMO.md](docs/DEMO.md).
 
 ## Checks
 

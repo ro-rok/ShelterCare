@@ -148,3 +148,4 @@ input[type=file] { color: var(--muted); font-size: 15px } input[type=file]::file
   .login { align-content: start; padding-top: 28px } .login-brand, .login-as { margin-left: 38px } .login-route .st { padding-left: 38px }
 }
 .st-junction p a { display: inline-flex; align-items: center; min-height: 44px }
+.job a { display: inline-flex; align-items: center; min-height: 44px }
