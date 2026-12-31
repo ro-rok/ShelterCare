@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { toCSV } from '@/components/ExportCSVButton'
-import type { DogDocument } from '@/models/Dog'
+import { toCSV } from '@/components/rounds/model/csv'
+import type { Case } from '@/components/rounds/model/types'
 
-const row = (name: string) => ({ name, generalCondition: [], photos: [], treatments: [] }) as unknown as DogDocument
+const row = (name: string) => ({ name, generalCondition: [], photos: [], treatments: [] }) as unknown as Case
 
 describe('CSV export safety', () => {
   it('neutralizes spreadsheet formulas and control-leading cells', () => {

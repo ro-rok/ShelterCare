@@ -1,0 +1,6 @@
+.k-id.k-photo, .k-id.k-initial { display: block; width: 42px; aspect-ratio: 1; border-radius: var(--r) }
+.k-id.k-photo { object-fit: cover; background: var(--sky-pale) }
+.k-id.k-initial { display: grid; place-items: center; background: var(--sky-pale); border: 1px solid var(--rule); color: var(--ink); font: 700 18px/1 var(--display, inherit) }
+.ident-pic .k-id.is-body, .admit-id .k-id.is-body { width: 100% }
+.admit-id .k-id.is-body { max-width: 150px; flex: none }
+.ident-pic .k-initial.is-body { font-size: 44px }
