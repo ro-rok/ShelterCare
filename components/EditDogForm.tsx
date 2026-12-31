@@ -2,10 +2,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import UploadButton from './UploadButton'
+import DetachDocumentButton from './DetachDocumentButton'
 import PdfUpload from './PdfUpload'
 import PhotoViewer from './PhotoViewer'
 import Image from 'next/image'
 import type { DogDocument } from '@/models/Dog'
+import { toDateTimeInput } from '@/lib/domain/calendar'
+import { request } from '@/lib/client/api'
+import { dateInput, updatePayload } from '@/lib/client/useCaseForm'
+import { documentContentPath } from '@/lib/documents/references'
 
 export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocument, onSaved: (updated: DogDocument)=>void, onClose?: () => void }) {
   const [user, setUser] = useState<{ designation: string; is_admin: boolean } | null>(null)
@@ -13,22 +18,8 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
   const [viewingPhotos, setViewingPhotos] = useState<{ images: string[], initialIndex: number } | null>(null)
   const isDoctor = user?.designation === 'doctor'
 
-  // Helper function to format date for datetime-local input
-  const formatDateForInput = (date: Date | string | undefined): string => {
-    if (!date) return ''
-    if (typeof date === 'string') {
-      // If it's already a string, try to parse it and format it
-      const parsedDate = new Date(date)
-      if (isNaN(parsedDate.getTime())) return ''
-      return parsedDate.toISOString().slice(0, 16)
-    }
-    if (date instanceof Date) {
-      return date.toISOString().slice(0, 16)
-    }
-    return ''
-  }
-
   useEffect(() => { setData(dog) }, [dog])
+  const locked = dog.status === 'released' || dog.status === 'deceased' || dog.transferStatus === 'moved-to-ipd' || !!dog.archivedAt
   useEffect(() => {
     const load = async () => {
       const r = await fetch('/api/auth/me', { cache: 'no-store' })
@@ -45,82 +36,76 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
     'TVT','Mammary Tumor','Aural Fracture','Fracture'
   ], [])
 
+  const finish = (updated: DogDocument, message: string) => {
+    toast.success(message)
+    onSaved(updated)
+    if (onClose) onClose()
+  }
+  const failed = (e: unknown) => toast.error(e instanceof Error ? e.message : 'Error')
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      // Build payload according to role
-      const payload: Record<string, any> = {}
-      // Allow both doctors and paravets to update prescription images
-      if (Array.isArray(data.prescriptionImages)) payload.prescriptionImages = data.prescriptionImages
-      if (isDoctor) {
-        if ('remarks' in data) payload.remarks = data.remarks
-        if (Array.isArray(data.generalCondition)) payload.generalCondition = data.generalCondition
-        if (data.bloodTest) payload.bloodTest = data.bloodTest
-        // Allow doctors to update vaccination date for ABC dogs
-        if ('vaccinationDate' in data) payload.vaccinationDate = data.vaccinationDate
-        // Allow doctors to update severity
-        if ('severity' in data) payload.severity = data.severity
-      } else {
-        // paravet can only edit drip and feeding times
-      }
-      if ('lastDripTime' in data) payload.lastDripTime = data.lastDripTime
-      if ('lastFeedingTime' in data) payload.lastFeedingTime = data.lastFeedingTime
-
-      const res = await fetch(`/api/dogs/${dog._id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.message || 'Update failed')
-      toast.success('Saved')
-      onSaved(json)
-      // Close modal after successful save
-      if (onClose) onClose()
+      // Only changed fields are sent; the server decides what this role may change.
+      finish(await request<DogDocument>(`/api/dogs/${dog._id}`, { method: 'PUT', body: { ...updatePayload(dog, data), expectedVersion: data.version ?? dog.version ?? 0 } }), 'Saved')
     } catch (e: unknown) {
-      const error = e as Error
-      toast.error(error?.message || 'Error')
+      failed(e)
     }
   }
 
   const release = async () => {
     if (!confirm('Release this dog?')) return
-    const res = await fetch(`/api/dogs/${dog._id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'released' }) })
-    const json = await res.json()
-    if (!res.ok) return toast.error(json.message || 'Failed')
-    toast.success('Released')
-    onSaved(json)
-    // Close modal after successful release since it's a final action
-    if (onClose) onClose()
+    try {
+      const vaccinationDate = dateInput(data.vaccinationDate)
+      const body = { expectedVersion: dog.version ?? 0, ...(vaccinationDate ? { vaccinationDate } : {}) }
+      finish(await request<DogDocument>(`/api/dogs/${dog._id}/release`, { method: 'POST', body }), 'Released')
+    } catch (e: unknown) {
+      failed(e)
+    }
   }
 
   const markDeceased = async () => {
     const cause = prompt('Enter cause of death (required)')
     if (!cause) return
-    const res = await fetch(`/api/dogs/${dog._id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'deceased', deceased: { cause } }) })
-    const json = await res.json()
-    if (!res.ok) return toast.error(json.message || 'Failed')
-    toast.success('Marked deceased')
-    onSaved(json)
-    // Close modal after successful mark deceased since it's a final action
-    if (onClose) onClose()
+    try {
+      const body = { expectedVersion: dog.version ?? 0, cause }
+      finish(await request<DogDocument>(`/api/dogs/${dog._id}/deceased`, { method: 'POST', body }), 'Marked deceased')
+    } catch (e: unknown) {
+      failed(e)
+    }
   }
 
   return (
     <form onSubmit={onSubmit} className="space-y-5 text-sm">
-      {/* Read-only basics */}
+      {/* Ordinary demographics: every signed-in role may attempt these; the backend allows only the approved fields for paravets. */}
       <div className="grid gap-3 md:grid-cols-2">
         <div>
-          <div className="text-xs text-gray-500">Name</div>
-          <div className="mt-1 rounded-md border px-3 py-2 border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900">{data.name || '—'}</div>
+          <label className="block text-xs text-gray-500">Name</label>
+          <input disabled={!user || locked} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={data.name || ''} onChange={e => set('name', e.target.value)} />
         </div>
         <div>
-          <div className="text-xs text-gray-500">Gender</div>
-          <div className="mt-1 rounded-md border px-3 py-2 border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900">{data.gender || '—'}</div>
+          <label className="block text-xs text-gray-500">Age</label>
+          <input type="number" min="0" disabled={!user || locked} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={data.age ?? ''} onChange={e => set('age', e.target.value ? Number(e.target.value) : undefined)} />
+        </div>
+        <div>
+          <label className="block text-xs text-gray-500">Gender</label>
+          <select disabled={!user || locked} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={data.gender || ''} onChange={e => set('gender', e.target.value || undefined)}>
+            <option value="">Unknown</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs text-gray-500">Identification Mark</label>
+          <input disabled={!user || locked} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={data.identificationMark || ''} onChange={e => set('identificationMark', e.target.value)} />
         </div>
         <div>
           <div className="text-xs text-gray-500">Admission Date</div>
-          <div className="mt-1 rounded-md border px-3 py-2 border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900">{data.admissionDate ? String(data.admissionDate).slice(0,10) : '—'}</div>
+          <div className="mt-1 rounded-md border px-3 py-2 border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900">{dateInput(data.admissionDate) || '—'}</div>
         </div>
         <div>
           <div className="text-xs text-gray-500">Pickup Locality</div>
-          <input disabled className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.pickupLocality || ''} />
+          <input disabled={!user || locked} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={data.pickupLocality || ''} onChange={e => set('pickupLocality', e.target.value)} />
         </div>
       </div>
 
@@ -129,8 +114,27 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
           <div className="text-xs text-gray-500 mb-2">Photos</div>
           <div className="grid grid-cols-3 gap-2">
             {data.photos.map((u: string, i: number) => (
-              <div key={i} onClick={() => setViewingPhotos({ images: data.photos || [], initialIndex: i })} className="cursor-pointer hover:opacity-80 transition-opacity">
-                <Image src={u} alt="photo" width={200} height={200} className="h-48 w-full object-cover rounded border border-gray-200 dark:border-gray-800" />
+              <div key={i} className="space-y-1">
+                <div onClick={() => setViewingPhotos({ images: data.photos || [], initialIndex: i })} className="cursor-pointer hover:opacity-80 transition-opacity">
+                  <Image src={documentContentPath(u)} unoptimized alt="photo" width={200} height={200} className="h-48 w-full object-cover rounded border border-gray-200 dark:border-gray-800" />
+                </div>
+                {isDoctor ? (
+                  <DetachDocumentButton
+                    reference={u}
+                    field="photos"
+                    recordId={String(dog._id)}
+                    caseVersion={data.version ?? dog.version ?? 0}
+                    attached={Boolean((dog.photos || []).includes(u))}
+                    onDetached={(serverDetached, refreshed) => {
+                      if (serverDetached && refreshed) onSaved(refreshed)
+                      else setData((prev: DogDocument) => ({
+                        ...prev,
+                        photos: (prev.photos || []).filter((item: string) => item !== u),
+                        version: serverDetached ? (prev.version ?? 0) + 1 : prev.version,
+                      } as DogDocument))
+                    }}
+                  />
+                ) : null}
               </div>
             ))}
           </div>
@@ -141,11 +145,11 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
       <div className="grid gap-3 md:grid-cols-2">
         <div>
           <label className="block text-xs text-gray-500">Last Feeding Before Surgery</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={formatDateForInput(data.lastFeedingTime)} onChange={e => set('lastFeedingTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={toDateTimeInput(data.lastFeedingTime)} onChange={e => set('lastFeedingTime', e.target.value)} />
         </div>
         <div>
           <label className="block text-xs text-gray-500">Last Drip Date/Time</label>
-          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={formatDateForInput(data.lastDripTime)} onChange={e => set('lastDripTime', e.target.value)} />
+          <input type="datetime-local" className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={toDateTimeInput(data.lastDripTime)} onChange={e => set('lastDripTime', e.target.value)} />
         </div>
       </div>
 
@@ -175,7 +179,7 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
 
       <div>
         <label className="block text-xs text-gray-500">Severity</label>
-        <select className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.severity || 'Low'} onChange={e => set('severity', e.target.value)}>
+        <select disabled={!isDoctor} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={data.severity || 'Low'} onChange={e => set('severity', e.target.value)}>
           <option value="Low">Low</option>
           <option value="Moderate">Moderate</option>
           <option value="High">High</option>
@@ -185,8 +189,8 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
       {/* Show vaccination date field for ABC dogs */}
       {data.caseType === 'abc' && (
         <div>
-          <label className="block text-xs text-gray-500">Vaccination Date (to be filled on release)</label>
-          <input type="date" disabled={data.status !== 'released'} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={data.vaccinationDate ? String(data.vaccinationDate).slice(0,10) : ''} onChange={e => set('vaccinationDate', e.target.value)} />
+          <label className="block text-xs text-gray-500">Vaccination Date (recorded with release)</label>
+          <input type="date" disabled={locked} className="mt-1 w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800 disabled:opacity-50" value={dateInput(data.vaccinationDate)} onChange={e => set('vaccinationDate', e.target.value)} />
         </div>
       )}
 
@@ -213,12 +217,31 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
                 )
               })}
             </div>
-            <input type="date" disabled={!isDoctor} className="w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={data.bloodTest?.lastReportDate ? String(data.bloodTest.lastReportDate).slice(0,10) : ''} onChange={e => set('bloodTest', { ...(data.bloodTest||{}), lastReportDate: e.target.value })} />
+            <input type="date" disabled={!isDoctor} className="w-full rounded-md border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 border-gray-200 dark:border-gray-800" value={dateInput(data.bloodTest?.lastReportDate)} onChange={e => set('bloodTest', { ...(data.bloodTest||{}), lastReportDate: e.target.value })} />
             <div className="space-y-2">
               <div className="text-xs text-gray-500">Reports</div>
               <div className="flex flex-wrap gap-2">
                 {(data.bloodTest?.reports||[]).map((r, idx: number) => (
-                  <a key={idx} href={r.url} target="_blank" rel="noreferrer" className="px-2 py-1 text-xs rounded border border-gray-200 dark:border-gray-800">{r.filename}</a>
+                  <div key={idx} className="flex items-center gap-1">
+                    <a href={documentContentPath(r.url)} target="_blank" rel="noreferrer" className="px-2 py-1 text-xs rounded border border-gray-200 dark:border-gray-800">{r.filename}</a>
+                    {isDoctor && (
+                      <DetachDocumentButton
+                        reference={r.url}
+                        field="bloodTest.reports"
+                        recordId={String(dog._id)}
+                        caseVersion={data.version ?? dog.version ?? 0}
+                        attached={Boolean((dog.bloodTest?.reports || []).some(report => report.url === r.url))}
+                        onDetached={(serverDetached, refreshed) => {
+                          if (serverDetached && refreshed) onSaved(refreshed)
+                          else setData((prev: DogDocument) => ({
+                            ...prev,
+                            bloodTest: { ...(prev.bloodTest || { required: false }), reports: (prev.bloodTest?.reports || []).filter(report => report.url !== r.url) },
+                            version: serverDetached ? (prev.version ?? 0) + 1 : prev.version,
+                          } as DogDocument))
+                        }}
+                      />
+                    )}
+                  </div>
                 ))}
               </div>
               {isDoctor && (
@@ -230,35 +253,82 @@ export default function EditDogForm({ dog, onSaved, onClose }: { dog: DogDocumen
       </div>
 
       <div>
+        <label className="block text-xs text-gray-500 mb-1">Prescription PDFs</label>
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          {(data.prescriptionPdfs || []).map((url: string, i: number) => (
+            <div key={i} className="flex items-center gap-1 border rounded px-2 py-1 border-gray-200 dark:border-gray-800">
+              <a href={documentContentPath(url)} target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline truncate max-w-40">
+                {url.split('/').pop()}
+              </a>
+              {isDoctor && (
+                <DetachDocumentButton
+                  reference={url}
+                  field="prescriptionPdfs"
+                  recordId={String(dog._id)}
+                  caseVersion={data.version ?? dog.version ?? 0}
+                  attached={Boolean((dog.prescriptionPdfs || []).includes(url))}
+                  onDetached={(serverDetached, refreshed) => {
+                    if (serverDetached && refreshed) onSaved(refreshed)
+                    else setData((prev: DogDocument) => ({
+                      ...prev,
+                      prescriptionPdfs: (prev.prescriptionPdfs || []).filter((item: string) => item !== url),
+                      version: serverDetached ? (prev.version ?? 0) + 1 : prev.version,
+                    } as DogDocument))
+                  }}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+        {isDoctor && (
+          <PdfUpload field="prescriptionPdfs" label="Add Prescription PDF" onUploaded={r => set('prescriptionPdfs', [...(data.prescriptionPdfs || []), r.url])} />
+        )}
+      </div>
+
+      <div>
         <label className="block text-xs text-gray-500 mb-1">Prescription Images</label>
         <div className="flex flex-wrap gap-2 mb-2">
           {(data.prescriptionImages || []).map((url: string, i: number) => (
             <div key={i} className="flex items-center gap-2 border rounded p-2 border-gray-200 dark:border-gray-800">
-              <Image src={url} alt="Prescription" width={64} height={64} className="h-16 w-16 object-cover rounded" />
+              <Image unoptimized src={documentContentPath(url)} alt="Prescription" width={64} height={64} className="h-16 w-16 object-cover rounded" />
               <div className="flex-1 min-w-0">
-                <a href={url} target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline truncate block">
+                <a href={documentContentPath(url)} target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline truncate block">
                   {url.split('/').pop()}
                 </a>
-                <button 
-                  type="button" 
-                  onClick={() => set('prescriptionImages', (data.prescriptionImages || []).filter((_: string, index: number) => index !== i))} 
-                  className="text-xs text-red-600 hover:underline mt-1"
-                >
-                  Remove
-                </button>
+                {isDoctor && (
+                  <DetachDocumentButton
+                    reference={url}
+                    field="prescriptionImages"
+                    recordId={String(dog._id)}
+                    caseVersion={data.version ?? dog.version ?? 0}
+                    attached={Boolean(data._id && (dog.prescriptionImages || []).includes(url))}
+                    onDetached={(serverDetached, refreshed) => {
+                      if (serverDetached && refreshed) onSaved(refreshed)
+                      else setData((prev: DogDocument) => ({
+                        ...prev,
+                        prescriptionImages: (prev.prescriptionImages || []).filter((item: string) => item !== url),
+                        version: serverDetached ? (prev.version ?? 0) + 1 : prev.version,
+                      } as DogDocument))
+                    }}
+                  />
+                )}
               </div>
             </div>
           ))}
         </div>
-        <UploadButton label={'Add Prescription Images'} onUploaded={url => set('prescriptionImages', [...(data.prescriptionImages || []), url])} />
+        <UploadButton field="prescriptionImages" label={'Add Prescription Images'} onUploaded={url => set('prescriptionImages', [...(data.prescriptionImages || []), url])} />
       </div>
 
       <div className="flex items-center justify-between gap-3 pt-2">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={release} className="rounded-md border px-3 py-2 text-sm hover:bg-gray-50 border-gray-200 dark:border-gray-800 dark:hover:bg-gray-900">Release</button>
-          <button type="button" onClick={markDeceased} className="rounded-md border px-3 py-2 text-sm text-red-600 hover:bg-red-50 border-gray-200 dark:border-gray-800 dark:hover:bg-gray-900">Mark Deceased</button>
+          {isDoctor && (
+            <>
+              <button type="button" onClick={release} disabled={locked} className="rounded-md border px-3 py-2 text-sm hover:bg-gray-50 border-gray-200 dark:border-gray-800 dark:hover:bg-gray-900">Release</button>
+              <button type="button" onClick={markDeceased} disabled={locked} className="rounded-md border px-3 py-2 text-sm text-red-600 hover:bg-red-50 border-gray-200 dark:border-gray-800 dark:hover:bg-gray-900">Mark Deceased</button>
+            </>
+          )}
         </div>
-        <button type="submit" className="rounded-md border px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-900 border-gray-200 dark:border-gray-800">Save</button>
+        <button type="submit" disabled={locked} title={locked ? 'This record is locked' : undefined} className="rounded-md border px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-900 border-gray-200 dark:border-gray-800">Save</button>
       </div>
       {viewingPhotos && (
         <PhotoViewer

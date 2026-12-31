@@ -76,7 +76,7 @@ export default function Header() {
           </nav>
         </div>
         <div className="flex items-center gap-3">
-          <NotificationBadge />
+          {user ? <NotificationBadge /> : null}
           <ThemeToggle />
           {user ? (
             <div className="relative" ref={menuRef}>
@@ -90,6 +90,9 @@ export default function Header() {
                   ) : null}
                   {user.is_admin ? (
                     <Link href="/users/paravets" className="block px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800">Manage Paravets</Link>
+                  ) : null}
+                  {user.is_admin ? (
+                    <Link href="/notifications" className="block px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800">Notification Jobs</Link>
                   ) : null}
                   <button onClick={logout} className="block w-full text-left px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800">Logout</button>
                 </div>

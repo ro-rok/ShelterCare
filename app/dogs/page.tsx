@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
+import { request } from '@/lib/client/api'
 import { useRouter } from 'next/navigation'
 import FilterBar, { type Filters } from '@/components/FilterBar'
 import DogCard from '@/components/DogCard'
@@ -37,10 +38,7 @@ export default function DogsPage() {
     const load = async () => {
       setLoading(true)
       try {
-        const res = await fetch(`/api/dogs?${queryString}`)
-        const json = await res.json()
-        if (!res.ok) throw new Error(json.message || 'Failed to load')
-        setData(json)
+        setData(await request<ApiList>(`/api/dogs?${queryString}`))
       } catch (e: unknown) {
         const error = e as Error
         toast.error(error.message || 'Error')
@@ -51,20 +49,6 @@ export default function DogsPage() {
     load()
   }, [queryString])
 
-  const refreshData = async () => {
-    const after = await fetch(`/api/dogs?${queryString}`)
-    const json = await after.json()
-    setData(json)
-  }
-
-  const remove = async (id: string) => {
-    if (!confirm('Delete this record?')) return
-    const res = await fetch(`/api/dogs/${id}`, { method: 'DELETE' })
-    const json = await res.json()
-    if (!res.ok) return toast.error(json.message || 'Delete failed')
-    toast.success('Deleted')
-    await refreshData()
-  }
 
   // Handle filter from dashboard stats
   const handleFilterIPD = () => {
@@ -155,11 +139,11 @@ export default function DogsPage() {
           {view === 'card' ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               {data.items.map((d) => (
-                <DogCard key={String(d._id)} dog={d} onView={() => {}} onEdit={() => {}} onDelete={() => remove(String(d._id))} />
+                <DogCard key={String(d._id)} dog={d} onView={() => router.push(`/dogs/${String(d._id)}`)} onEdit={() => router.push(`/dogs/${String(d._id)}`)} onDelete={() => {}} />
               ))}
             </div>
           ) : (
-            <DogTable items={data.items} onView={(id) => router.push(`/dogs/${id}`)} onEdit={(id) => router.push(`/dogs/${id}`)} onDelete={remove} caseType={activeTab} />
+            <DogTable items={data.items} onView={(id) => router.push(`/dogs/${id}`)} onEdit={(id) => router.push(`/dogs/${id}`)} onDelete={() => {}} caseType={activeTab} />
           )}
 
           <div className="mt-4 flex items-center justify-between text-sm">

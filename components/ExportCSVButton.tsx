@@ -2,22 +2,29 @@
 
 import type { DogDocument } from '@/models/Dog'
 
-function toCSV(rows: DogDocument[]) {
+export function toCSV(rows: DogDocument[]) {
   const fields = ['name','severity','generalCondition','admissionDate','surgeryTime','pickupLocality']
   const esc = (v: unknown) => {
-    const s = v == null ? '' : String(v)
+    const raw = v == null ? '' : String(v)
+    // Spreadsheet programs run cells that start like a formula.
+    const s = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
     const needsQuote = /[",\n]/.test(s)
     const q = s.replace(/"/g, '""')
     return needsQuote ? `"${q}"` : q
   }
   const header = fields.join(',')
+  const iso = (value: unknown) => {
+    if (!value) return ''
+    const date = new Date(value as string)
+    return Number.isNaN(date.getTime()) ? '' : date.toISOString()
+  }
   const lines = rows.map(r => {
     const obj: Record<string, string> = {
       name: r.name || '',
       severity: r.severity || '',
       generalCondition: (r.generalCondition||[]).join('|'),
-      admissionDate: r.admissionDate ? new Date(r.admissionDate).toISOString() : '',
-      surgeryTime: r.surgeryTime ? new Date(r.surgeryTime).toISOString() : '',
+      admissionDate: iso(r.admissionDate),
+      surgeryTime: iso(r.surgeryTime),
       pickupLocality: r.pickupLocality || ''
     }
     return fields.map(f => esc(obj[f])).join(',')

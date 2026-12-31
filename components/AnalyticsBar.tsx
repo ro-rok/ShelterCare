@@ -14,8 +14,8 @@ export default function AnalyticsBar({ activeTab = 'ipd-opd' }: AnalyticsBarProp
       try {
         setLoading(true)
         const r = await fetch('/api/dogs/stats')
-        const j = await r.json()
-        setStats(j)
+        if (!r.ok) return setStats(null)
+        setStats(await r.json())
       } catch (e) {
         console.error('Failed to load stats:', e)
       } finally {

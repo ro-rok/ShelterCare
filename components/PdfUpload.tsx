@@ -1,8 +1,9 @@
 'use client'
 import { useRef, useState } from 'react'
 import toast from 'react-hot-toast'
+import { uploadDocumentFile } from '@/lib/client/documents'
 
-export default function PdfUpload({ onUploaded, label = 'Upload PDF' }: { onUploaded: (r: { url: string, filename: string, uploadedAt: string }) => void, label?: string }) {
+export default function PdfUpload({ onUploaded, label = 'Upload PDF', field = 'bloodTest.reports' }: { onUploaded: (r: { url: string, filename: string, uploadedAt: string }) => void, label?: string, field?: 'bloodTest.reports' | 'prescriptionPdfs' }) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -11,19 +12,21 @@ export default function PdfUpload({ onUploaded, label = 'Upload PDF' }: { onUplo
   const onChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.type !== 'application/pdf') return toast.error('Only PDF allowed')
-    const form = new FormData()
-    form.append('file', file)
+    if (file.type !== 'application/pdf') {
+      toast.error('Only PDF allowed')
+      return
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      toast.error('File is too large (max 3MB)')
+      return
+    }
     setLoading(true)
     try {
-      const res = await fetch('/api/upload/pdf', { method: 'POST', body: form })
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.message || 'Upload failed')
-      onUploaded({ ...json, uploadedAt: json.uploadedAt })
+      const document = await uploadDocumentFile(file, field)
+      onUploaded({ url: document.reference, filename: document.originalFilename || file.name, uploadedAt: new Date().toISOString() })
       toast.success('Uploaded')
-    } catch (e: unknown) {
-      const error = e as Error
-      toast.error(error.message || 'Upload failed')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Upload failed')
     } finally {
       setLoading(false)
       if (inputRef.current) inputRef.current.value = ''
@@ -39,8 +42,3 @@ export default function PdfUpload({ onUploaded, label = 'Upload PDF' }: { onUplo
     </div>
   )
 }
-
-
-
-
-

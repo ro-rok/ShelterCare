@@ -1,6 +1,7 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
+import { documentContentPath } from '@/lib/documents/references'
 
 interface PhotoViewerProps {
   images: string[]
@@ -14,6 +15,14 @@ export default function PhotoViewer({ images, initialIndex, onClose }: PhotoView
   const [touchEnd, setTouchEnd] = useState(0)
 
   const minSwipeDistance = 50
+
+  const goToPrevious = useCallback(() => {
+    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))
+  }, [images.length])
+
+  const goToNext = useCallback(() => {
+    setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))
+  }, [images.length])
 
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
@@ -33,15 +42,7 @@ export default function PhotoViewer({ images, initialIndex, onClose }: PhotoView
       window.removeEventListener('keydown', handleKeyPress)
       document.body.style.overflow = 'unset'
     }
-  }, [currentIndex])
-
-  const goToPrevious = () => {
-    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))
-  }
-
-  const goToNext = () => {
-    setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))
-  }
+  }, [goToNext, goToPrevious, onClose])
 
   const onTouchStart = (e: React.TouchEvent) => {
     setTouchEnd(0)
@@ -115,7 +116,7 @@ export default function PhotoViewer({ images, initialIndex, onClose }: PhotoView
 
       <div onClick={(e) => e.stopPropagation()} className="relative max-w-[90vw] max-h-[90vh]">
         <Image
-          src={images[currentIndex]}
+          src={documentContentPath(images[currentIndex])}
           alt={`Image ${currentIndex + 1}`}
           width={1200}
           height={800}

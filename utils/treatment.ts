@@ -1,144 +1,24 @@
-import { DogDocument } from '@/models/Dog'
+import type { DogDocument } from '@/models/Dog'
+import { addDays, dayToDate, diffDays, shelterDay, today } from '@/lib/domain/calendar'
 
-/**
- * Calculate treatment dates from admission date to current date
- * Returns array of Date objects normalized to midnight
- * @param admissionDate - The date the dog was admitted
- * @returns Array of Date objects from admission to today (inclusive)
- */
+// All day arithmetic uses the shelter's calendar (Asia/Kolkata), in the browser and on the server.
+
+/** One date (00:00Z of the shelter day) for each day from admission to today. */
 export function calculateTreatmentDates(admissionDate: Date): Date[] {
   const dates: Date[] = []
-  
-  // Normalize admission date to midnight
-  const start = new Date(admissionDate)
-  start.setHours(0, 0, 0, 0)
-  
-  // Normalize current date to midnight
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  
-  // Generate dates from admission to today
-  const current = new Date(start)
-  while (current <= today) {
-    dates.push(new Date(current))
-    current.setDate(current.getDate() + 1)
-  }
-  
+  const last = today()
+  for (let day = shelterDay(admissionDate); day <= last; day = addDays(day, 1)) dates.push(dayToDate(day))
   return dates
 }
 
-/**
- * Check if a treatment date is locked (in the past)
- * Treatment dates before today are read-only
- * @param treatmentDate - The date to check
- * @returns true if the date is before today (locked), false otherwise
- */
+/** Entries before today are read-only; changing one needs an audited correction. */
 export function isTreatmentLocked(treatmentDate: Date): boolean {
-  // Normalize today to midnight
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  
-  // Normalize treatment date to midnight
-  const date = new Date(treatmentDate)
-  date.setHours(0, 0, 0, 0)
-  
-  return date < today
+  return shelterDay(treatmentDate) < today()
 }
 
-/**
- * Check if a dog is on day 6 since admission
- * Used to trigger ABC to IPD transfer
- * @param admissionDate - The date the dog was admitted
- * @returns true if exactly 6 days have passed since admission
- */
+/** Six days after admission: the prompt to move an ABC dog to IPD. */
 export function isDaySix(admissionDate: Date): boolean {
-  // Normalize admission date to midnight
-  const admission = new Date(admissionDate)
-  admission.setHours(0, 0, 0, 0)
-  
-  // Normalize current date to midnight
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  
-  // Calculate days difference
-  const daysDiff = Math.floor((today.getTime() - admission.getTime()) / (1000 * 60 * 60 * 24))
-  
-  return daysDiff === 6
-}
-
-/**
- * Map ABC dog data to IPD format for transfer
- * Creates a new IPD record with data from ABC record
- * @param abcDog - The ABC dog document to transfer
- * @param severity - The severity level for the IPD case
- * @param currentUser - The user performing the transfer
- * @returns Partial dog document for IPD creation
- */
-export function mapAbcToIpd(
-  abcDog: DogDocument,
-  severity: 'Low' | 'Moderate' | 'High',
-  currentUser: { userId: string; name: string }
-): Partial<DogDocument> {
-  return {
-    // Map tokenNumber to name field
-    name: abcDog.tokenNumber || 'Transferred Dog',
-    
-    // Copy basic fields
-    age: abcDog.age,
-    gender: abcDog.gender,
-    identificationMark: abcDog.identificationMark,
-    photos: abcDog.photos || [],
-    pickupLocality: abcDog.pickupLocality,
-    
-    // Map feeder info to reporter object
-    reporter: {
-      name: abcDog.feederName,
-      contact: abcDog.feederContact,
-      address: abcDog.pickupLocality
-    },
-    
-    // Set new admission date for IPD
-    admissionDate: new Date(),
-    
-    // Copy medical information
-    vaccination: abcDog.vaccination,
-    health: abcDog.health,
-    generalCondition: abcDog.generalCondition || [],
-    remarks: abcDog.remarks,
-    bloodTest: abcDog.bloodTest,
-    prescriptionImages: abcDog.prescriptionImages || [],
-    prescriptionPdfs: abcDog.prescriptionPdfs || [],
-    
-    // Set severity from parameter
-    severity: severity,
-    
-    // Set IPD-specific fields
-    status: 'active',
-    caseType: 'ipd-opd',
-    
-    // Set transferred from kennel
-    transferredFromKennel: abcDog.kennelCluster,
-    
-    // Copy pickup cab driver
-    pickupCabDriver: abcDog.pickupCabDriver,
-    
-    // Copy treatments
-    treatments: abcDog.treatments || [],
-    
-    // Set transfer status
-    transferStatus: 'moved-from-abc',
-    
-    // Create transfer link (will be updated with linkedRecordId after ABC update)
-    transferLink: {
-      linkedRecordId: abcDog._id as any,
-      transferDate: new Date(),
-      transferredBy: {
-        userId: currentUser.userId,
-        name: currentUser.name
-      },
-      direction: 'ipd-from-abc'
-    }
-  }
+  return diffDays(shelterDay(admissionDate), today()) === 6
 }
 
 /**
@@ -230,7 +110,7 @@ export function formatDogForWhatsApp(dog: DogDocument): string {
     // Show last 3 treatments
     const recentTreatments = dog.treatments.slice(-3)
     recentTreatments.forEach(t => {
-      const dateStr = new Date(t.date).toLocaleDateString()
+      const dateStr = t.date ? new Date(t.date).toLocaleDateString() : 'Undated legacy entry'
       lines.push(`${dateStr}: ${t.text}`)
     })
   }

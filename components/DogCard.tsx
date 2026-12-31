@@ -1,27 +1,26 @@
 'use client'
-import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import dayjs from 'dayjs'
 import type { DogDocument } from '@/models/Dog'
+import { documentContentPath } from '@/lib/documents/references'
 
 export type Dog = DogDocument
 
 export default function DogCard({ dog, onView, onEdit }: { dog: Dog, onView: () => void, onEdit: () => void, onDelete?: () => void }) {
-  const router = useRouter()
   const color = dog.severity === 'High' ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800' : dog.severity === 'Moderate' ? 'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-800' : 'bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800'
   const daysSince = dog.admissionDate ? dayjs().diff(dayjs(dog.admissionDate), 'day') : undefined
   const img = dog.photos?.[0]
   const displayName = dog.name || dog.tokenNumber || 'Unknown'
 
   return (
-    <div onClick={() => router.push(`/dogs/${String(dog._id)}`)} className="group flex flex-col overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 cursor-pointer">
+    <div onClick={onView} className="group flex flex-col overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 cursor-pointer">
       {img ? (
         <div className="relative h-48 w-full overflow-hidden">
-          <Image 
-            src={img} 
-            alt={displayName} 
-            fill 
-            className="object-cover group-hover:scale-105 transition-transform duration-300" 
+          <Image
+            src={documentContentPath(img)} unoptimized
+            alt={displayName}
+            fill
+            className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
         </div>
@@ -80,14 +79,14 @@ export default function DogCard({ dog, onView, onEdit }: { dog: Dog, onView: () 
           </div>
         ) : null}
         <div className="mt-auto flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
-          <button 
-            onClick={(e) => { e.stopPropagation(); router.push(`/dogs/${String(dog._id)}`) }} 
+          <button
+            onClick={(e) => { e.stopPropagation(); onView() }}
             className="px-3 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200"
           >
             View
           </button>
-          <button 
-            onClick={(e) => { e.stopPropagation(); router.push(`/dogs/${String(dog._id)}`) }} 
+          <button
+            onClick={(e) => { e.stopPropagation(); onEdit() }}
             className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:text-gray-200 dark:hover:bg-gray-800 rounded-lg transition-all duration-200"
           >
             Edit

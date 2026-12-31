@@ -6,6 +6,7 @@ import AbcForm from '@/components/AbcForm'
 import DogActionButtons from '@/components/DogActionButtons'
 import toast from 'react-hot-toast'
 import type { DogDocument } from '@/models/Dog'
+import { request } from '@/lib/client/api'
 
 export default function DogDetailPage() {
   const params = useParams()
@@ -17,16 +18,9 @@ export default function DogDetailPage() {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await fetch(`/api/dogs/${id}`)
-        if (!res.ok) {
-          toast.error('Dog not found')
-          router.push('/dogs')
-          return
-        }
-        const json = await res.json()
-        setDog(json)
+        setDog(await request<DogDocument>(`/api/dogs/${id}`))
       } catch (e) {
-        toast.error('Failed to load dog')
+        toast.error(e instanceof Error ? e.message : 'Failed to load dog')
         router.push('/dogs')
       } finally {
         setLoading(false)

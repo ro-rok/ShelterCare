@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 
 interface PendingDog {
@@ -9,7 +9,7 @@ interface PendingDog {
   tokenNumber?: string
   caseType: string
   admissionDate: Date
-  missingDates: Date[]
+  missingCount: number
 }
 
 interface PendingTreatmentsResponse {
@@ -26,11 +26,17 @@ export default function NotificationBadge() {
   const router = useRouter()
 
   // Fetch pending treatments
-  const fetchPendingTreatments = async () => {
+  const fetchPendingTreatments = useCallback(async () => {
     try {
       const response = await fetch('/api/dogs/pending-treatments', {
         cache: 'no-store'
       })
+      if (!response.ok) {
+        // Signed out or unavailable: show no badge.
+        setCount(0)
+        setDogs([])
+        return
+      }
       const data: PendingTreatmentsResponse = await response.json()
       setCount(data.count)
       setDogs(data.dogs)
@@ -39,21 +45,28 @@ export default function NotificationBadge() {
       setCount(0)
       setDogs([])
     }
-  }
+  }, [])
 
   // Initial fetch on mount
   useEffect(() => {
     fetchPendingTreatments()
-  }, [])
+  }, [fetchPendingTreatments])
 
-  // Set up polling for real-time updates (30 seconds)
+  // Poll every 30 seconds while the tab is visible; hidden tabs do not poll, and the
+  // count refreshes as soon as the tab becomes visible again.
   useEffect(() => {
     const pollInterval = setInterval(() => {
-      fetchPendingTreatments()
-    }, 30000) // 30 seconds
-
-    return () => clearInterval(pollInterval)
-  }, [])
+      if (!document.hidden) fetchPendingTreatments()
+    }, 30000)
+    const onVisible = () => {
+      if (!document.hidden) fetchPendingTreatments()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(pollInterval)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [fetchPendingTreatments])
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -180,9 +193,9 @@ export default function NotificationBadge() {
                       <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                         Admitted: {new Date(dog.admissionDate).toLocaleDateString()}
                       </p>
-                      {dog.missingDates && dog.missingDates.length > 0 && (
+                      {dog.missingCount > 0 && (
                         <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-                          Missing {dog.missingDates.length} treatment{dog.missingDates.length !== 1 ? 's' : ''}
+                          Missing {dog.missingCount} treatment{dog.missingCount !== 1 ? 's' : ''}
                         </p>
                       )}
                     </div>

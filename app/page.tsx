@@ -13,8 +13,10 @@ import AuthGuard from '@/components/AuthGuard'
 import PhotoViewer from '@/components/PhotoViewer'
 import Image from 'next/image'
 import type { DogDocument } from '@/models/Dog'
+import { productionDataAdapter, type CaseListPage } from '@/lib/client/productionAdapter'
+import { documentContentPath } from '@/lib/documents/references'
 
-type ApiList = { items: DogDocument[], total: number, page: number, pages: number }
+type ApiList = CaseListPage
 
 export default function HomePage() {
   const [mounted, setMounted] = useState(false)
@@ -47,10 +49,7 @@ export default function HomePage() {
     const load = async () => {
       setLoading(true)
       try {
-        const res = await fetch(`/api/dogs?${queryString}`)
-        const json = await res.json()
-        if (!res.ok) throw new Error(json.message || 'Failed to load')
-        setData(json)
+        setData(await productionDataAdapter.listCases(queryString))
       } catch (e: unknown) {
         const error = e as Error
         toast.error(error.message || 'Error')
@@ -62,9 +61,7 @@ export default function HomePage() {
   }, [queryString])
 
   const refreshData = async () => {
-    const after = await fetch(`/api/dogs?${queryString}`)
-    const json = await after.json()
-    setData(json)
+    setData(await productionDataAdapter.listCases(queryString))
   }
 
 
@@ -151,7 +148,7 @@ export default function HomePage() {
               ))}
             </div>
           ) : (
-            <DogTable items={data.items} onView={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('view') } }} onEdit={(id)=> { const d = data.items.find(x=>x._id===id); if (d) { setSelected(d); setMode('edit') } }} onDelete={() => {}} caseType={activeTab} />
+            <DogTable items={data.items} onView={(id)=> { const d = data.items.find(x=>String(x._id)===id); if (d) { setSelected(d); setMode('view') } }} onEdit={(id)=> { const d = data.items.find(x=>String(x._id)===id); if (d) { setSelected(d); setMode('edit') } }} onDelete={() => {}} caseType={activeTab} />
           )}
 
           <div className="mt-4 flex items-center justify-between text-sm">
@@ -188,7 +185,7 @@ export default function HomePage() {
                   <div className="grid grid-cols-2 gap-3">
                     {selected.photos.map((photo: string, index: number) => (
                       <div key={index} onClick={() => setViewingPhotos({ images: selected.photos || [], initialIndex: index })} className="cursor-pointer hover:opacity-80 transition-opacity">
-                        <Image src={photo} alt={`${selected.name} photo ${index + 1}`} width={200} height={200} className="w-full h-48 object-cover rounded-lg border border-gray-200 dark:border-gray-800" />
+                        <Image src={documentContentPath(photo)} unoptimized alt={`${selected.name} photo ${index + 1}`} width={200} height={200} className="w-full h-48 object-cover rounded-lg border border-gray-200 dark:border-gray-800" />
                       </div>
                     ))}
                   </div>
@@ -200,7 +197,7 @@ export default function HomePage() {
                   <div className="grid grid-cols-2 gap-3">
                     {selected.prescriptionImages.map((url: string, i: number) => (
                       <div key={i} onClick={() => setViewingPhotos({ images: selected.prescriptionImages || [], initialIndex: i })} className="cursor-pointer hover:opacity-80 transition-opacity">
-                        <Image src={url} alt={`Prescription ${i+1}`} width={300} height={256} className="w-full h-64 object-contain bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-800" />
+                        <Image src={documentContentPath(url)} unoptimized alt={`Prescription ${i+1}`} width={300} height={256} className="w-full h-64 object-contain bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-800" />
                       </div>
                     ))}
                   </div>
@@ -222,7 +219,7 @@ export default function HomePage() {
                           <div className="text-xs text-gray-500 mb-2">
                             Uploaded: {r.uploadedAt ? new Date(r.uploadedAt).toLocaleDateString() : 'Unknown'}
                           </div>
-                          <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-3 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
+                          <a href={documentContentPath(r.url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-3 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>

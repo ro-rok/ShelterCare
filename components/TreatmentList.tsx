@@ -1,133 +1,114 @@
 'use client'
 
-import { useCallback } from 'react'
 import TreatmentField from './TreatmentField'
-import { TreatmentEntry } from '@/models/Dog'
-import { calculateTreatmentDates, isTreatmentLocked, isDaySix } from '@/utils/treatment'
+import type { DogDocument, TreatmentEntry } from '@/models/Dog'
+import { addDays, dayToDate, isValidDay, shelterDay, today } from '@/lib/domain/calendar'
+import { request } from '@/lib/client/api'
+import { isDaySix } from '@/utils/treatment'
 
 interface TreatmentListProps {
-  admissionDate: Date
-  releaseDate?: Date
-  treatments: TreatmentEntry[]
-  onTreatmentChange: (date: Date, text: string) => void
-  userDesignation?: string
-  transferDate?: Date
-  isTransferredFromAbc?: boolean
+  /** The record as last loaded from the server. */
+  record: Partial<DogDocument>
+  /** Receives the updated record after an entry is saved. */
+  onRecordSaved: (record: DogDocument) => void
+  onDirtyChange: (dirty: boolean) => void
 }
 
-export default function TreatmentList({
-  admissionDate,
-  releaseDate,
-  treatments,
-  onTreatmentChange,
-  userDesignation,
-  transferDate,
-  isTransferredFromAbc
-}: TreatmentListProps) {
-  // Calculate all treatment dates from admission to release date (if released) or today
-  const endDate = releaseDate ? new Date(releaseDate) : new Date()
-  const treatmentDates = calculateTreatmentDates(admissionDate).filter(date => {
-    date.setHours(0, 0, 0, 0)
-    const end = new Date(endDate)
-    end.setHours(0, 0, 0, 0)
-    return date <= end
-  })
+const label = (day: string) =>
+  day === 'undated'
+    ? 'Undated legacy entry'
+    : dayToDate(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
-  // Get treatment text for a specific date
-  const getTreatmentText = (date: Date): string => {
-    const dateKey = new Date(date).toISOString().split('T')[0]
-    const treatment = treatments.find(t => 
-      new Date(t.date).toISOString().split('T')[0] === dateKey
-    )
-    return treatment?.text || ''
+export default function TreatmentList({ record, onRecordSaved, onDirtyChange }: TreatmentListProps) {
+  const open = record.status !== 'released' && record.status !== 'deceased' && record.transferStatus !== 'moved-to-ipd' && !record.archivedAt
+  const start = shelterDay(record.admissionDate as Date)
+  const closedOn = record.status === 'released' ? record.releaseDate : record.status === 'deceased' ? record.deceased?.date : undefined
+  const end = closedOn ? shelterDay(closedOn) : today()
+  const daySix = record.caseType === 'abc' && isDaySix(record.admissionDate as Date)
+
+  const entries: TreatmentEntry[] = record.treatments || []
+  const byDay = new Map<string, TreatmentEntry[]>()
+  for (const entry of entries) {
+    const parsed = entry.date ? shelterDay(entry.date) : ''
+    const day = isValidDay(parsed) ? parsed : 'undated'
+    byDay.set(day, [...(byDay.get(day) ?? []), entry])
   }
+  // Every day of the episode, plus any inherited or recorded day outside it.
+  const days = new Set(byDay.keys())
+  if (isValidDay(start)) for (let day = start; day <= end; day = addDays(day, 1)) days.add(day)
+  const transferDay = record.transferStatus === 'moved-from-abc' && record.transferLink?.transferDate
+    ? shelterDay(record.transferLink.transferDate)
+    : null
 
-  // Handle treatment value change - just update parent state
-  const handleTreatmentChange = useCallback(
-    (date: Date, newValue: string) => {
-      onTreatmentChange(date, newValue)
-    },
-    [onTreatmentChange]
-  )
+  const save = async (text: string) => {
+    const result = await request<{ record: DogDocument }>(`/api/dogs/${record._id}/treatments`, {
+      method: 'POST',
+      body: { expectedVersion: record.version ?? 0, text },
+    })
+    onRecordSaved(result.record)
+  }
 
   return (
     <div className="space-y-4">
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
-          Treatment History
-        </h3>
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Treatment History</h3>
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          Record daily treatments from admission date ({new Date(admissionDate).toLocaleDateString()}) {releaseDate ? `to release date (${new Date(releaseDate).toLocaleDateString()})` : 'to today'}
+          Daily treatments from admission ({label(start)}) {closedOn ? `to ${label(end)}` : 'to today'}
+          {transferDay ? `. Transferred to IPD on ${label(transferDay)}.` : ''}
         </p>
       </div>
 
-      {treatmentDates.length === 0 ? (
+      {days.size === 0 ? (
         <div className="rounded-md border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 p-4">
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            No treatment dates available. Please check the admission date.
-          </p>
+          <p className="text-sm text-gray-600 dark:text-gray-400">No treatment dates available. Please check the admission date.</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {treatmentDates.map((date) => {
-            const dateKey = new Date(date).toISOString().split('T')[0]
-            const isLocked = isTreatmentLocked(date)
-            const isDay6 = isDaySix(admissionDate)
-            const treatmentText = getTreatmentText(date)
-            
-            // Check if this date is from ABC period (before transfer)
-            // But allow editing today's treatment even if it's from ABC period
-            const today = new Date()
-            today.setHours(0, 0, 0, 0)
-            const isToday = date.getTime() === today.getTime()
-            const isAbcTreatment = isTransferredFromAbc && transferDate && date < transferDate && !isToday
-
+          {[...days].sort().map(day => {
+            const isToday = day === today()
+            const editable = open && isToday
+            const own = (byDay.get(day) ?? []).find(entry => !entry.origin)
+            const readOnly = (byDay.get(day) ?? []).filter(entry => !(editable && entry === own))
             return (
-              <div key={dateKey}>
-                {/* Transfer date separator */}
-                {isTransferredFromAbc && transferDate && isAbcTreatment && dateKey === new Date(treatmentDates[treatmentDates.findIndex(d => d >= transferDate) - 1] || transferDate).toISOString().split('T')[0] && (
-                  <div className="mb-4 flex items-center gap-3">
-                    <div className="flex-1 h-px bg-gray-300 dark:bg-gray-700"></div>
-                    <span className="text-xs font-semibold text-gray-600 dark:text-gray-400 px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded">
-                      Transferred to IPD on {new Date(transferDate).toLocaleDateString()}
-                    </span>
-                    <div className="flex-1 h-px bg-gray-300 dark:bg-gray-700"></div>
-                  </div>
-                )}
-
-                <div className="relative">
-                  <TreatmentField
-                    date={date}
-                    value={treatmentText}
-                    isLocked={isLocked || (isAbcTreatment ? true : false)}
-                    isDaySix={isDay6 && !isLocked}
-                    onChange={(value) => handleTreatmentChange(date, value)}
-                    onSave={async () => {
-                      // No-op: treatments are saved with the main form
-                    }}
-                    userDesignation={userDesignation}
-                  />
-                  
-                  {/* ABC treatment indicator */}
-                  {isAbcTreatment && (
-                    <div className="absolute top-2 right-2 text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-1 rounded">
-                      ABC
+              <div key={day} className="space-y-2">
+                {readOnly.map((entry, index) => (
+                  <div key={entry.entryId ?? index} className="rounded-md border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 p-4">
+                    <div className="flex items-center justify-between gap-2 text-sm font-medium">
+                      <span>{label(day)}</span>
+                      {entry.origin && <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-1 rounded">ABC</span>}
                     </div>
-                  )}
-                </div>
+                    <p className="mt-1 text-sm whitespace-pre-wrap">{entry.text}</p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {entry.enteredBy?.name}
+                      {entry.correctedBy ? ` · corrected by ${entry.correctedBy.name}` : ''}
+                    </p>
+                  </div>
+                ))}
+                {editable ? (
+                  <TreatmentField
+                    label={label(day)}
+                    value={own?.text ?? ''}
+                    isToday
+                    isDaySix={daySix}
+                    onSave={save}
+                    onDirtyChange={onDirtyChange}
+                  />
+                ) : readOnly.length === 0 ? (
+                  <div className="rounded-md border border-gray-200 dark:border-gray-800 p-4 text-sm text-gray-500">
+                    {label(day)}: no entry
+                  </div>
+                ) : null}
               </div>
             )
           })}
         </div>
       )}
 
-      {treatmentDates.length > 0 && (
-        <div className="mt-6 rounded-md border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950 p-4">
-          <p className="text-sm text-blue-800 dark:text-blue-200">
-            <span className="font-semibold">💡 Tip:</span> Treatment entries are saved when you click the Save button. Past dates are locked and cannot be edited.
-          </p>
-        </div>
-      )}
+      <div className="mt-6 rounded-md border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950 p-4">
+        <p className="text-sm text-blue-800 dark:text-blue-200">
+          <span className="font-semibold">💡 Tip:</span> Use &quot;Save entry&quot; to record today&apos;s treatment. Past days are locked.
+        </p>
+      </div>
     </div>
   )
 }
