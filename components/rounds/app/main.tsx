@@ -1,6 +1,9 @@
 /* The working app: sign-in, then one shell around every screen. Both the real app and the public demo render
    this; they differ only in the Api and pictures handed to AppRoot. */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+// The design's two typefaces, served with the app: nothing is fetched from a font service.
+import '@fontsource-variable/bricolage-grotesque/index.css'
+import '@fontsource-variable/hanken-grotesk/index.css'
 import '../kit/kit.css'
 import './app.css'
 import './move.css'

@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/bricolage-grotesque/index.css'
+import '@fontsource-variable/hanken-grotesk/index.css'
 import '../../../components/rounds/kit/kit.css'
 import { cx, useMedia } from '../../../components/rounds/kit'
 import type { Case } from '../../../components/rounds/model/types'
@@ -8,11 +10,12 @@ import './site.css'
 import { ADMISSION, ATTENTION, bruno, closing, FILTERS, plural, six, sixDays, TOTAL, tuffy, waits, WAITING, whys, WRITTEN } from './data'
 import { direct, flipNext, MOVES } from './motion'
 
+document.documentElement.classList.toggle('mo', MOVES.matches)
 const Tick = () => <svg className="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5 10 17.5 19 7" /></svg>
 const Arrow = () => <svg className="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12h15M13 6l6 6-6 6" /></svg>
 const GUIDED = './app/?tour=1', AS = (r: string) => `./app/?show=1&role=${r}`
 const EMBEDDED = './app/?embed=1&tour=1'
-/** A chapter of the page. */
+/** A chapter: tall, with one screen that stays still while the reader scrolls through it. */
 function Scene({ name, tone, test, children, label }: { name: string; tone: string; test?: string; label: string; children: ReactNode }) {
   return <section className={'scene ' + name} data-scene={name} data-tone={tone} data-testid={test} aria-label={label}><div className="view">{children}</div></section>
 }
@@ -21,14 +24,14 @@ function Cap({ n, title, children, className = '' }: { n: string; title: ReactNo
 }
 
 /* 1. The line, the row, the order */
-function Walk({ sorted }: { sorted: boolean }) {
+function Walk() {
   return <Scene name="walk" tone="sky" test="sc-open" label="Today's round">
     <div className="world" data-world>
       <svg className="ground" aria-hidden><path data-ground /></svg>
-      <ol className="dogs">{(sorted ? ATTENTION : ADMISSION).map(c => <li key={c.id} className={'dog ' + (waits(c) ? 'is-wait' : 'is-done')} data-dog={c.id}>
+      <ol className="dogs">{ADMISSION.map(c => <li key={c.id} className={'dog ' + (waits(c) ? 'is-wait' : 'is-done')} data-dog={c.id} data-to={ATTENTION.indexOf(c)}>
         <div className="dog-in"><IdDrawing c={c} view="body" /></div><span className="dot"><Tick /></span><strong>{c.name}</strong><span className="why">{waits(c) ? whys(c).map(w => <span key={w}>{w}</span>) : <span>Written today</span>}</span></li>)}</ol>
     </div>
-    <div className="hero"><h1><span>One round.</span> <span>Every animal <i>written down.</i></span></h1><div className="hero-side"><p>ShelterCare is a daily record for animal shelters. Staff walk a route, write what they saw, and always know which animal is next.</p><p className="act"><a className="go" data-testid="launch-demo" href={GUIDED}>Play the guided demo<Arrow /></a><span className="cue">or scroll to walk the round<Arrow /></span></p></div><div className="hero-dog" aria-hidden><IdDrawing c={bruno} view="body" /></div></div>
+    <div className="hero"><h1><span>One round.</span> <span>Every animal <i>written down.</i></span></h1><div className="hero-side"><p>ShelterCare is a daily record for animal shelters. Staff walk a route, write what they saw, and always know which animal is next.</p><p className="act"><a className="go" data-testid="launch-demo" href={GUIDED}>Play the guided demo<Arrow /></a><span className="cue">or scroll to walk the round<Arrow /></span></p></div></div>
     <div className="caps" data-testid="sc-challenge">
       <Cap n="row" className="cap-wide" title={<><span className="bl">Thirteen animals.</span> <span className="bl">{WAITING === 9 ? 'Nine' : WAITING} have no note yet.</span></>}><p>A day nobody wrote down looks the same as a day when nothing happened.</p></Cap>
       <Cap n="sort" className="cap-wide" title="So which one first?" />
@@ -137,21 +140,16 @@ function Demo() {
     <div className="demo-text"><h2 data-rise>Now walk it yourself.</h2><div data-rise><p>Eight stops, each played on the app&apos;s own screens with invented animals. Touch anything and it stops, so you can take over.</p><p className="act"><a className="go" href={GUIDED}>Play the guided demo<Arrow /></a></p></div></div>
     <p className="as" data-rise><span>Or explore it as</span><a href={AS('paravet')}>a paravet<Arrow /></a><a href={AS('doctor')}>a doctor<Arrow /></a><a href={AS('admin')}>an administrator<Arrow /></a></p>
     <div className={cx('devices', on && 'is-live')}><div className="tablet" data-tablet ref={frame}>{on ? <Live /> : <><img src="/shots/round-tablet.jpg" width="1180" height="820" loading="lazy" alt="Today's round on a tablet. The route of thirteen animals is on the left and one stop is open." /><button type="button" className="go play" onClick={() => { setLive(true); setTimeout(() => { const b = frame.current!.parentElement!; scrollBy({ top: b.getBoundingClientRect().top - 72, behavior: MOVES.matches ? 'smooth' : 'auto' }); frame.current!.querySelector('iframe')?.focus({ preventScroll: true }) }, 60) }}>Play it here<Arrow /></button></>}</div>
-      <div className="hand"><img src="/shots/round-phone.jpg" width="390" height="780" loading="lazy" alt={phone ? "Today's round on a phone, with one stop open." : ''} /></div></div>
+      <div className="hand" data-hand><img src="/shots/round-phone.jpg" width="390" height="780" loading="lazy" alt={phone ? "Today's round on a phone, with one stop open." : ''} /></div></div>
     <p className="note">All cases, people and places are synthetic. The dogs are illustrations: identification drawings of coat and markings, used to match an animal to its record. The working app shows each animal&apos;s own photograph.</p>
   </section>
 }
 
 function Showcase() {
   const root = useRef<HTMLDivElement>(null)
-  const [sorted, setSorted] = useState(false), [written, setWritten] = useState(WRITTEN), before = useRef<(() => void) | null>(null)
-  useLayoutEffect(() => direct(root.current!, {
-    onSort: () => { before.current = flipNext(root.current!.querySelector<HTMLElement>('.dogs')!); setSorted(true) },
-    onWritten: n => setWritten(Math.max(WRITTEN, n)),
-  }), [])
-  useLayoutEffect(() => { before.current?.(); before.current = null }, [sorted])
-  return <div ref={root}><header className="bar"><a href="#top" className="who" aria-label="ShelterCare, back to the top"><img src="/sheltercare-mark.png" alt="" width="30" height="30" /><span>ShelterCare</span></a><p className="tally" aria-hidden style={{ '--n': written / TOTAL } as CSSProperties}><span><b data-tally>{written}</b> of {TOTAL} written</span><i /></p><a className="bar-go" href={GUIDED}>Guided demo</a></header>
-    <main id="top"><Walk sorted={sorted} /><div data-testid="sc-walkthrough"><Stop /><Clash /><Six /><Register /><Closing /></div><Engineering /><Demo /></main>
+  useLayoutEffect(() => direct(root.current!), [])
+  return <div ref={root}><header className="bar"><a href="#top" className="who" aria-label="ShelterCare, back to the top"><img src="/sheltercare-mark.png" alt="" width="30" height="30" /><span>ShelterCare</span></a><p className="tally" aria-hidden style={{ '--n': WRITTEN / TOTAL } as CSSProperties}><span><b data-tally>{WRITTEN}</b> of {TOTAL} written</span><i /></p><a className="bar-go" href={GUIDED}>Guided demo</a></header>
+    <main id="top"><Walk /><div data-testid="sc-walkthrough"><Stop /><Clash /><Six /><Register /><Closing /></div><Engineering /><Demo /></main>
     <footer className="rev" data-tone="ink" data-scene="rev" data-testid="sc-revorks"><div className="sit" data-sit aria-hidden><IdDrawing c={bruno} view="body" /></div><p className="rev-name" aria-hidden data-rev>Revorks</p><div className="rev-row"><p>ShelterCare was designed and built by Revorks, a studio for operational software.</p><a href="https://revorks-digital.com">revorks-digital.com</a></div></footer></div>
 }
 createRoot(document.getElementById('root')!).render(<Showcase />)

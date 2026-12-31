@@ -18,6 +18,10 @@ The app page shows the working app's own screens (`components/rounds/`, with a f
 
 Isolation is architectural; it is not a client-controlled `demo` flag sent to production routes.
 
+## Third-party pieces
+
+The website's scroll motion uses GSAP 3.15.1, under [GSAP's own no-charge licence](https://gsap.com/standard-license), which is not an open-source licence. Only the website imports it, never the app. Both use the Bricolage Grotesque and Hanken Grotesk fonts (SIL Open Font License), served from the build itself.
+
 ## Adapter boundary
 
 The screens are written against one interface, `Api` in `components/rounds/model/api.ts`. The working app hands them `lib/client/rounds-http.ts`, which calls the signed-in HTTP API. The demo hands them `demo/src/rounds/engine/api.ts`, which changes invented records held in the browser. The demo never imports the production adapter, and nothing is chosen by a flag sent to the server. `tests/unit/demo.test.ts` checks the demo's sources for server imports, environment variables and network calls.
