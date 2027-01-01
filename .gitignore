@@ -46,5 +46,5 @@ next-env.d.ts
 # isolated demo build output
 /demo/dist/
 # the same build, placed inside the app by `npm run site:build`
-/public/_site/
+/public/site-files/
 /benchmarks/results/

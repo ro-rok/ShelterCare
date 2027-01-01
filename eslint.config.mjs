@@ -25,7 +25,7 @@ const eslintConfig = defineConfig([
     'next-env.d.ts',
     'deliverables/**',
     'demo/dist/**',
-    'public/_site/**',
+    'public/site-files/**',
   ]),
 ])
 

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "npm run site:build && next build",
-    "site:build": "vite build --config demo/vite.config.mts --mode hosted && node scripts/check-demo.mjs public/_site",
+    "site:build": "vite build --config demo/vite.config.mts --mode hosted && node scripts/check-demo.mjs public/site-files",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit --incremental false",
