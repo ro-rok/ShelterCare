@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import { PHASE_PRODUCTION_BUILD } from 'next/constants.js'
+
 /** Addresses from before the app moved under /app. */
 const MOVED = ['/login', '/register', '/admit', '/staff', '/notifications', '/audit']
 
@@ -6,8 +9,8 @@ const nextConfig = {
   // The website and the demo are a separate static build (`npm run site:build`) with no server code.
   async rewrites() {
     return [
-      { source: '/', destination: '/_site/index.html' },
-      { source: '/demo', destination: '/_site/app/index.html' },
+      { source: '/', destination: '/site-files/index.html' },
+      { source: '/demo', destination: '/site-files/app/index.html' },
     ]
   },
   async redirects() {
@@ -30,7 +33,7 @@ const nextConfig = {
         ],
       },
       { source: '/demo', headers: sameOrigin },
-      { source: '/_site/:path*', headers: sameOrigin },
+      { source: '/site-files/:path*', headers: sameOrigin },
     ]
   },
   images: {
@@ -40,4 +43,10 @@ const nextConfig = {
   }
 }
 
-export default nextConfig
+export default function config(phase) {
+  // A build without the website would deploy a homepage that answers 404. Fail it, so the last release stays up.
+  if (phase === PHASE_PRODUCTION_BUILD && !existsSync(new URL('./public/site-files/app/index.html', import.meta.url))) {
+    throw new Error('The website and demo are not built. Build with `npm run build`.')
+  }
+  return nextConfig
+}

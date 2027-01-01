@@ -4,12 +4,12 @@ import { defineConfig } from 'vite'
 // `--mode hosted` builds into the working app's public folder, to be served at / and /demo.
 export default defineConfig(({ mode }) => ({
   root: import.meta.dirname,
-  base: mode === 'hosted' ? '/_site/' : '/',
+  base: mode === 'hosted' ? '/site-files/' : '/',
   // The demo shows the working app's screens, which import a few pure rules by this alias.
   resolve: { alias: { '@': fileURLToPath(new URL('..', import.meta.url)) } },
   css: { postcss: { plugins: [] } },
   build: {
-    outDir: mode === 'hosted' ? '../public/_site' : 'dist',
+    outDir: mode === 'hosted' ? '../public/site-files' : 'dist',
     emptyOutDir: true,
     sourcemap: false,
     target: 'es2022',

@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
   "crons": [
     {
       "path": "/api/notify/run",
@@ -9,7 +10,8 @@
   "git": {
     "deploymentEnabled": {
       "rounds-2": false,
-      "site-and-app-paths": false
+      "site-and-app-paths": false,
+      "fix-homepage-404": false
     }
   }
 }

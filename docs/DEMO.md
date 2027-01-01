@@ -20,7 +20,7 @@ Isolation is architectural; it is not a client-controlled `demo` flag sent to pr
 
 ## Inside the working app
 
-`npm run build` also runs `npm run site:build`, which builds the same two pages into `public/_site/` (ignored by git), runs the isolation scan on them, and lets the app serve them: the website at `/`, the demo at `/demo`, and a **Log in** link to `/app/login`. The working app lives under `/app`. They share an address, not code: the website and demo still call no API. With `npm run dev`, run `npm run site:build` once first if you need `/` and `/demo`.
+`npm run build` also runs `npm run site:build`, which builds the same two pages into `public/site-files/` (ignored by git), runs the isolation scan on them, and lets the app serve them: the website at `/`, the demo at `/demo`, and a **Log in** link to `/app/login`. The working app lives under `/app`. They share an address, not code: the website and demo still call no API. With `npm run dev`, run `npm run site:build` once first if you need `/` and `/demo`.
 
 ## Third-party pieces
 
