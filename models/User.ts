@@ -1,51 +1,47 @@
-import mongoose, { Schema, models, model } from 'mongoose'
-import bcrypt from 'bcryptjs'
+import mongoose, { Schema, models, model, type Model } from 'mongoose'
+import { hashPassword } from '@/lib/security/password'
+import type { Designation } from '@/lib/domain/policy'
 
-export type Designation = 'doctor' | 'paravet'
+export type { Designation }
 
 export interface UserDocument extends mongoose.Document {
   name: string
   email: string
-  password: string // bcrypt hash
+  password: string // bcrypt hash, never selected by default
   designation: Designation
   is_admin: boolean
+  /** Bumped on credential or access changes; sessions from older values stop working. */
+  authVersion?: number
+  disabledAt?: Date | null
+  /** Optional individually configured operational-notification destination; never selected by default. */
+  notificationDestination?: string
+  notificationsEnabled?: boolean
   createdAt: Date
   updatedAt: Date
-  comparePassword(candidate: string): Promise<boolean>
 }
 
 const UserSchema = new Schema<UserDocument>({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  password: { type: String, required: true },
+  password: { type: String, required: true, select: false },
   designation: { type: String, enum: ['doctor','paravet'], required: true },
   is_admin: { type: Boolean, default: false },
+  authVersion: { type: Number, default: 0 },
+  disabledAt: { type: Date, default: null },
+  notificationDestination: { type: String, select: false, match: /^\+?[0-9][0-9 -]{5,30}$/ },
+  notificationsEnabled: { type: Boolean, default: true },
 }, { timestamps: true })
 
-UserSchema.pre('save', async function(next) {
-  const user = this as UserDocument
-  if (!user.isModified('password')) return next()
-  const salt = await bcrypt.genSalt(10)
-  user.password = await bcrypt.hash(user.password, salt)
-  next()
+// insertMany and update queries bypass these hooks: create users with `create` or `save`,
+// and hash explicitly when updating a password.
+UserSchema.pre('save', async function () {
+  if (this.isModified('password')) this.password = await hashPassword(this.password)
 })
-
-UserSchema.methods.comparePassword = async function(candidate: string) {
-  return bcrypt.compare(candidate, this.password)
-}
 
 // Validation: only doctors can be admins
-UserSchema.pre('validate', function(next) {
-  const user = this as UserDocument
-  if (user.is_admin && user.designation !== 'doctor') {
-    return next(new Error('Only doctors can be admins'))
-  }
-  next()
+UserSchema.pre('validate', function () {
+  if (this.is_admin && this.designation !== 'doctor') throw new Error('Only doctors can be admins')
 })
 
-export default models.User || model<UserDocument>('User', UserSchema)
-
-
-
-
-
+const User: Model<UserDocument> = (models.User as Model<UserDocument>) || model<UserDocument>('User', UserSchema)
+export default User

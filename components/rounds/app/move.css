@@ -1,0 +1,16 @@
+/* Motion in the working app: under a third of a second, never in the way, and always about what just changed. */
+.prog { display: block; height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden } .prog::after { content: ''; display: block; height: 100%; background: var(--ink); transform: scaleX(var(--n)); transform-origin: 0 0 }
+.round-head .prog { margin-top: 8px; width: 100% } .round-tablet .round-head .prog { margin: 0; flex-basis: 100% } .thumb .prog { position: absolute; left: 0; right: 0; top: -1px; border-radius: 0 }
+.round-wide .route { isolation: isolate } .glide { position: absolute; z-index: -1; left: 0; right: 0; top: 0; background: var(--sky-pale); pointer-events: none } .round-wide .st.is-here > button { background: none }
+@media (prefers-reduced-motion: no-preference) {
+  .prog::after { transition: transform 520ms cubic-bezier(.2, .7, .2, 1) } .glide { transition: transform 300ms cubic-bezier(.2, .7, .2, 1), height 300ms cubic-bezier(.2, .7, .2, 1) }
+  /* The save bar stays put on a phone: only what is above it arrives. */
+  .round:not(.round-phone) .stop, .round-phone .stop > :not(.thumb), .closed { animation: arrive 300ms cubic-bezier(.2, .7, .2, 1) } @keyframes arrive { from { transform: translateY(22px); opacity: 0 } }
+  .stop .ident-pic { animation: walk-in 420ms cubic-bezier(.2, .7, .2, 1) } @keyframes walk-in { from { transform: translateX(34px); opacity: 0 } }
+  .st.is-fresh .dot { animation: stamp 420ms cubic-bezier(.3, 1.6, .5, 1) } @keyframes stamp { from { transform: scale(.3) rotate(-60deg); background: var(--marigold) } }
+  .st.is-fresh .st-text { animation: note 420ms 80ms cubic-bezier(.2, .7, .2, 1) backwards } @keyframes note { from { transform: translateX(-10px); opacity: 0 } }
+  .route.is-first > .st { animation: line-up 340ms calc(var(--i) * 26ms) cubic-bezier(.2, .7, .2, 1) backwards } @keyframes line-up { from { transform: translateY(12px); opacity: 0 } }
+  .k-problem, .crossed { animation: speak 240ms cubic-bezier(.2, .7, .2, 1) } @keyframes speak { from { transform: translateY(-8px); opacity: 0 } }
+  .btn, .btn-quiet, .k-btn { transition: background-color var(--ease), border-color var(--ease), transform 120ms } :is(.btn, .btn-quiet, .k-btn):active:enabled { transform: scale(.97) }
+  .write textarea { transition: box-shadow 200ms } .write textarea:focus { box-shadow: inset 6px 0 0 var(--marigold), 0 0 0 4px var(--sky) }
+}

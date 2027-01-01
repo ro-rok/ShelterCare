@@ -1,5 +1,4 @@
 import dayjs from 'dayjs'
-import Twilio from 'twilio'
 
 export function buildReminderMessage(dog: any) {
   const name = dog.name
@@ -19,27 +18,3 @@ export function buildBloodTestReminder(dog: any, daysSinceLastTest: number) {
   const name = dog.name
   return `🩸 BLOOD TEST REMINDER: ${name} needs a blood test. Last test was ${daysSinceLastTest} days ago.`
 }
-
-export async function sendWhatsAppMessage(to: string, message: string) {
-  if (!process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN || !process.env.TWILIO_WHATSAPP_NUMBER) {
-    console.warn('Twilio credentials not configured, skipping WhatsApp message')
-    return { success: false, error: 'Twilio not configured' }
-  }
-
-  try {
-    const client = Twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN)
-    const result = await client.messages.create({
-      from: process.env.TWILIO_WHATSAPP_NUMBER,
-      to: `whatsapp:${to}`,
-      body: message
-    })
-    return { success: true, sid: result.sid }
-  } catch (error) {
-    console.error('WhatsApp message failed:', error)
-    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' }
-  }
-}
-
-
-
-

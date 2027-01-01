@@ -3,39 +3,63 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
+    "dev": "next dev",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "migrate:dog-fields": "node scripts/migrate-dog-fields.js"
+    "typecheck": "tsc --noEmit --incremental false",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:database": "vitest run --project database",
+    "migrate": "node scripts/migrate.mjs",
+    "admin:create": "node scripts/create-admin.mjs",
+    "seed:synthetic": "node scripts/seed-synthetic.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "demo:dev": "vite --config demo/vite.config.mts",
+    "demo:build": "vite build --config demo/vite.config.mts",
+    "demo:preview": "vite preview --config demo/vite.config.mts",
+    "check:demo": "node scripts/check-demo.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "6.0.1",
+    "@fontsource-variable/hanken-grotesk": "6.0.1",
     "@vercel/analytics": "^1.5.0",
     "@vercel/speed-insights": "^1.2.0",
     "bcryptjs": "^3.0.2",
     "cloudinary": "^2.7.0",
     "dayjs": "^1.11.18",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.19.1",
-    "next": "15.5.9",
-    "next-seo": "^6.8.0",
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
+    "mongoose": "^9.13.6",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-hot-toast": "^2.6.0",
     "tailwind-merge": "^3.3.1",
-    "twilio": "^5.10.2",
-    "zod": "^4.1.12"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^9",
-    "eslint-config-next": "15.5.5",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "eslint-config-next": "^16.5.3",
+    "gsap": "3.15.1",
+    "mongodb-memory-server": "^12.1.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": "^22.12.0"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "8.0.17"
+    }
   }
 }

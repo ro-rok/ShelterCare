@@ -1,4 +1,4 @@
-import mongoose, { Schema, models, model } from 'mongoose'
+import mongoose, { Schema, models, model, type Model } from 'mongoose'
 
 export interface Reporter {
   name?: string
@@ -6,14 +6,34 @@ export interface Reporter {
   address?: string
 }
 
+export interface ActorRef {
+  userId: string
+  name: string
+}
+
 export interface TreatmentEntry {
-  date: Date
+  /** Always set for new entries; optional because some legacy entries were stored without one. */
+  date?: Date
   text: string
-  enteredBy: {
-    userId: string
-    name: string
-  }
+  enteredBy: ActorRef
   enteredAt: Date
+  entryId?: string
+  /** Increases on each change; earlier values are kept in audit events. */
+  revision?: number
+  /** Present on entries carried over from a source episode at transfer. */
+  origin?: { recordId: string, caseType: 'abc' | 'ipd-opd' }
+  correctedBy?: ActorRef
+  correctedAt?: Date
+  lateEntry?: boolean
+}
+
+export interface ClosureHistoryEntry {
+  status: 'released' | 'deceased'
+  releaseDate?: Date
+  deceased?: { date?: Date, cause?: string }
+  reopenedBy: ActorRef
+  reopenedAt: Date
+  reopenReason: string
 }
 
 export interface TransferLink {
@@ -113,9 +133,27 @@ export interface DogDocument extends mongoose.Document {
   transferredFromKennel?: string
   transferLink?: TransferLink
   transferStatus?: 'none' | 'moved-to-ipd' | 'moved-from-abc'
+  /** Stable identity of the animal's case, shared by a source episode and its successor. */
+  caseId?: string
+  /** Optimistic concurrency counter. Records written before it existed count as 0. */
+  version?: number
+  /** Set on a successor only; unique, so a source can have at most one. */
+  transferSourceId?: mongoose.Types.ObjectId
+  transferKey?: string
+  transferRequestHash?: string
+  archivedAt?: Date
+  archivedBy?: ActorRef
+  archiveReason?: string
+  /** Closed states corrected by an audited reopen. Current closure fields move here, never vanish silently. */
+  closureHistory?: ClosureHistoryEntry[]
   createdAt: Date
   updatedAt: Date
 }
+
+const ActorRefSchema = new Schema<ActorRef>({
+  userId: { type: String, required: true },
+  name: { type: String, required: true },
+}, { _id: false })
 
 const ReporterSchema = new Schema<Reporter>({
   name: String,
@@ -123,14 +161,32 @@ const ReporterSchema = new Schema<Reporter>({
   address: String,
 }, { _id: false })
 
+// Stored history is rewritten as a whole array and copied at transfer, so this schema must
+// accept what earlier versions saved (blank text, missing author). New input is checked by
+// the request schemas and the author is always set by the server.
 const TreatmentEntrySchema = new Schema<TreatmentEntry>({
-  date: { type: Date, required: true },
-  text: { type: String, required: true },
+  date: Date,
+  text: String,
   enteredBy: {
-    userId: { type: String, required: true },
-    name: { type: String, required: true }
+    userId: String,
+    name: String
   },
-  enteredAt: { type: Date, default: () => new Date() }
+  enteredAt: Date, // always set by the server; no default, which would invent one for old entries
+  entryId: String,
+  revision: Number,
+  origin: { type: { recordId: String, caseType: { type: String, enum: ['abc', 'ipd-opd'] } }, _id: false, default: undefined },
+  correctedBy: { type: ActorRefSchema, default: undefined },
+  correctedAt: Date,
+  lateEntry: Boolean,
+}, { _id: false })
+
+const ClosureHistorySchema = new Schema<ClosureHistoryEntry>({
+  status: { type: String, enum: ['released', 'deceased'], required: true },
+  releaseDate: Date,
+  deceased: { type: { date: Date, cause: String }, _id: false, default: undefined },
+  reopenedBy: { type: ActorRefSchema, required: true },
+  reopenedAt: { type: Date, required: true },
+  reopenReason: { type: String, required: true },
 }, { _id: false })
 
 const TransferLinkSchema = new Schema<TransferLink>({
@@ -169,8 +225,9 @@ const HealthSchema = new Schema<Health>({
 }, { _id: false })
 
 const BloodReportSchema = new Schema<BloodReport>({
-  url: { type: String, required: true },
-  filename: { type: String, required: true },
+  // Not required here for the same reason as treatment entries; see lib/api/validation.ts.
+  url: String,
+  filename: String,
   uploadedAt: { type: Date, default: () => new Date() },
 }, { _id: false })
 
@@ -235,15 +292,40 @@ const DogSchema = new Schema<DogDocument>({
     enum: ['none', 'moved-to-ipd', 'moved-from-abc'], 
     default: 'none' 
   },
+  caseId: String,
+  version: { type: Number, default: 0 },
+  transferSourceId: { type: Schema.Types.ObjectId, ref: 'Dog' },
+  transferKey: String,
+  transferRequestHash: String,
+  archivedAt: Date,
+  archivedBy: { type: ActorRefSchema, default: undefined },
+  archiveReason: String,
+  closureHistory: { type: [ClosureHistorySchema], default: [] },
 }, { timestamps: true })
 
-// Add indexes for performance
+// Index design (Stage 4, evidence-driven — see docs/PERFORMANCE.md):
+// - Every list query filters archivedAt:null and every active-case scan filters
+//   archivedAt+status, so those fields lead the compound indexes.
+// - The multikey treatments.date index was removed: no query ever filters or sorts on
+//   it, and multikey maintenance costs one index entry per treatment entry written.
+// - The standalone status index was redundant (prefix of status+admissionDate), and
+//   status+archivedAt+updatedAt was superseded by the compounds below.
+// - status+admissionDate was removed on measured evidence: $indexStats recorded zero
+//   accesses across every benchmark workload at all scales, while every status query
+//   is served by the archivedAt-leading compounds. The plain admissionDate index stays:
+//   the API contract's admission-date range filter does not constrain status.
 DogSchema.index({ admissionDate: 1 })
-DogSchema.index({ status: 1 })
-DogSchema.index({ 'treatments.date': 1 })
-// Compound index for pending treatments query optimization
-DogSchema.index({ status: 1, admissionDate: 1 })
+DogSchema.index({ caseId: 1 })
+// Browse pagination: archivedAt equality plus the default createdAt-descending sort.
+DogSchema.index({ archivedAt: 1, createdAt: -1, _id: 1 })
+// Resumable operational scans and active-case keyset paging.
+DogSchema.index({ archivedAt: 1, status: 1, _id: 1 })
+// Dashboard count coverage: counts narrow on these equalities without fetching documents.
+DogSchema.index({ archivedAt: 1, status: 1, caseType: 1, transferStatus: 1, severity: 1 })
+// The database, not application checks, guarantees one successor per source episode
+// and one transfer per idempotency key.
+DogSchema.index({ transferSourceId: 1 }, { unique: true, partialFilterExpression: { transferSourceId: { $exists: true } } })
+DogSchema.index({ transferKey: 1 }, { unique: true, partialFilterExpression: { transferKey: { $exists: true } } })
 
-export default models.Dog || model<DogDocument>('Dog', DogSchema)
-
-
+const Dog: Model<DogDocument> = (models.Dog as Model<DogDocument>) || model<DogDocument>('Dog', DogSchema)
+export default Dog

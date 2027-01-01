@@ -1,16 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { connectDB } from '@/lib/db'
-import User from '@/models/User'
-import { getSessionUser } from '@/lib/auth'
+import { NextResponse } from 'next/server'
+import { route } from '@/lib/api/route'
+import { listStaff } from '@/lib/services/staff'
 
-export async function GET(_req: NextRequest) {
-  const me = await getSessionUser()
-  if (!me || !me.is_admin || me.designation !== 'doctor') {
-    return NextResponse.json({ message: 'Forbidden' }, { status: 403 })
-  }
-  await connectDB()
-  const paravets = await User.find({ designation: 'paravet' }).select('_id name email designation is_admin createdAt')
-  return NextResponse.json({ items: paravets })
-}
-
-
+export const GET = route('staff:manage', async ({ req }) => {
+  return NextResponse.json({ items: await listStaff(req.nextUrl.searchParams.get('all') === 'true') })
+})

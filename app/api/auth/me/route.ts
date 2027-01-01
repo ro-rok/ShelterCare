@@ -1,10 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getSessionUser } from '@/lib/auth'
+import { NextResponse } from 'next/server'
+import { route } from '@/lib/api/route'
 
-export async function GET(_req: NextRequest) {
-  const user = await getSessionUser()
-  if (!user) return NextResponse.json({ user: null }, { status: 200 })
+export const GET = route('optional', async ({ actor }) => {
+  const user = actor && {
+    _id: actor.id,
+    name: actor.name,
+    email: actor.email,
+    designation: actor.designation,
+    is_admin: actor.isAdmin,
+  }
   return NextResponse.json({ user })
-}
-
-
+})

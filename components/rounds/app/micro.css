@@ -1,0 +1,51 @@
+/* Micro animations for every working screen. Three rules: they answer something the person did or the server confirmed,
+   they finish in under half a second, and nothing waits for them. The still version is the same screen without this block. */
+nav.under { position: relative } @media (min-width: 700px) { .tabs.under { position: relative } } .under::after { content: ''; position: absolute; left: 0; bottom: 0; width: 1px; height: 3px; background: var(--ink); transform: translateX(var(--ux, 0)) scaleX(var(--uw, 0)); transform-origin: 0 0; opacity: var(--uo, 0); pointer-events: none }
+.top nav.under a[aria-current], .tabs.under button[aria-pressed=true] { border-bottom-color: transparent }
+.roll { display: inline-block; overflow: clip; vertical-align: bottom; font-variant-numeric: tabular-nums } .roll > span { display: inline-block }
+@media (prefers-reduced-motion: no-preference) {
+  :root { --out: cubic-bezier(.2, .7, .2, 1); --spring: cubic-bezier(.3, 1.6, .5, 1) }
+  @keyframes m-rise { from { transform: translateY(12px); opacity: 0 } } @keyframes m-side { from { transform: translateX(-10px); opacity: 0 } } @keyframes m-pop { from { transform: scale(.9); opacity: 0 } } @keyframes m-fade { from { opacity: 0 } }
+  @keyframes m-tick { from { stroke-dashoffset: 24 } } @keyframes m-up { from { transform: translateY(100%) } } @keyframes m-down { from { transform: translateY(-100%) } } @keyframes m-sweep { from { transform: translateX(-100%) } to { transform: translateX(100%) } } @keyframes m-no { 25% { transform: translateX(-5px) } 60% { transform: translateX(4px) } }
+
+  /* Moving between places */
+  .under::after { transition: transform 280ms var(--out), opacity 160ms } .top nav a, .tabs button { transition: color 160ms } .tabs button:hover { color: var(--ink) }
+  .page > *, .login-in > *, .case > :not(.thumb, .tabs) { animation: m-rise 300ms var(--out) backwards } :is(.page, .login-in, .case) > :nth-child(2) { animation-delay: 40ms } :is(.page, .login-in, .case) > :nth-child(3) { animation-delay: 80ms } :is(.page, .login-in, .case) > :nth-child(n + 4) { animation-delay: 110ms }
+  .case-panel > * { animation: m-rise 260ms var(--out) }
+  .brand img { transition: transform 260ms var(--spring) } .brand:hover img { transform: translateY(-3px) rotate(-6deg) }
+  .back, .btn-text, .notes-all, .txt { transition: text-underline-offset 160ms, color 160ms } :is(.back, .btn-text, .notes-all):hover { text-underline-offset: 6px }
+
+  /* Buttons and choices */
+  .btn .ico, .btn-quiet .ico, .tools .ico, .applied .ico, .st .ico { transition: transform 200ms var(--out) } .tools a:hover .ico { transform: translateX(4px) } .btn-quiet[aria-expanded=true] .ico { transform: rotate(180deg) } .applied button:hover .ico { transform: rotate(90deg) } .is-fold > button:hover .ico { transform: translateY(3px) }
+  .k-option { transition: border-color 160ms, box-shadow 160ms, background-color 160ms, transform 120ms } .k-option:hover { border-color: var(--ink) } .k-option:active { transform: scale(.97) } .k-option:has(:checked) { background: var(--sky-pale); animation: m-choose 260ms var(--spring) } @keyframes m-choose { from { transform: scale(.95) } }
+  .k-x { transition: transform 220ms var(--out) } .k-x:hover { transform: rotate(90deg) }
+  .top-more .ico { transition: transform 200ms } .top-more:active .ico { transform: scale(.85) }
+  .save { position: relative; overflow: clip } .save.is-saving::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--sky); animation: m-sweep 700ms linear infinite }
+
+  /* Fields */
+  :is(.k-field, .find, .order) :is(input, select, textarea) { transition: border-color 160ms, box-shadow 200ms } :is(.k-field, .order) :is(input, select, textarea):hover { border-color: var(--ink) }
+  .k-error { animation: m-side 240ms var(--out) } .has-error > :is(input, select, textarea, .k-options) { animation: m-no 260ms ease-out }
+
+  /* Lists: rows arrive in order, and the animal looks up when pointed at */
+  .rows > li, .day-route > .st, .ledger li, .log > li, .people > li, .news li, .why li, .closed-list > li, .docs li, .job { animation: m-rise 300ms var(--out) backwards } .row-load { animation: m-fade 200ms }
+  :is(.rows, .day-route, .log, .people, .news ul, .why ul, .closed-list, .docs ul, .ledger ol) > :nth-child(2) { animation-delay: 30ms } :is(.rows, .day-route, .log, .people, .news ul, .why ul, .closed-list, .docs ul, .ledger ol) > :nth-child(3) { animation-delay: 60ms } :is(.rows, .day-route, .log, .people, .news ul, .why ul, .closed-list, .docs ul, .ledger ol) > :nth-child(4) { animation-delay: 90ms } :is(.rows, .day-route, .log, .people, .news ul, .why ul, .closed-list, .docs ul, .ledger ol) > :nth-child(5) { animation-delay: 120ms } :is(.rows, .day-route, .log, .people, .news ul, .why ul, .closed-list, .docs ul, .ledger ol) > :nth-child(n + 6) { animation-delay: 150ms }
+  :is(.row, .st > button, .sp > button, .closed-list a, .closed-list button) .k-id { transition: transform 260ms var(--spring); transform-origin: 50% 80% } :is(.row, .st > button, .sp > button, .closed-list a, .closed-list button):is(:hover, :focus-visible) .k-id { transform: translateY(-2px) rotate(-7deg) scale(1.08) }
+  .row, .st > button, .news button, .closed-list a, .closed-list button { transition: background-color 160ms } .row-who strong { transition: transform 200ms var(--out) } .row:hover .row-who strong { transform: translateX(3px) } .st .dot, .sp .dot { transition: transform 200ms var(--spring), background-color 200ms } :is(.st, .sp) > button:hover .dot { transform: scale(1.18) }
+  .ident-pic .k-id { transition: transform 300ms var(--spring); transform-origin: 50% 100% } .ident-pic:hover .k-id { transform: translateY(-5px) rotate(-1.5deg) }
+  .strip .sp { transition: background-color 220ms } .strip .sp.is-here { animation: m-fade 260ms }
+
+  /* Admission: the record beside the form grows as it is filled in */
+  .admit-route .is-open > .stop { animation: m-rise 280ms var(--out) } .admit-side .pairs > div { animation: m-side 280ms var(--out) } .admit-type label { transition: border-color 160ms, background-color 160ms, box-shadow 160ms, transform 120ms } .admit-type label:active { transform: scale(.985) } .admit-done .dot { animation: stamp 460ms 160ms var(--spring) backwards } .admit-done .k-id { animation: walk-in 460ms 200ms var(--out) backwards }
+
+  /* What the server confirmed */
+  .roll.is-up > span { animation: m-up 320ms var(--out) } .roll.is-down > span { animation: m-down 320ms var(--out) }
+  .st.is-fresh .dot path, .entry-ok .ico path, .k-saved .ico path, .write-state .dot-done path { stroke-dasharray: 24; animation: m-tick 320ms 120ms ease-out backwards } .entry-ok > span, .k-saved > *, .care-row em { animation: m-side 260ms var(--out) }
+  .k-problem > :nth-child(n + 2) { animation: m-rise 280ms 80ms var(--out) backwards } .k-diff del { animation: m-fade 200ms 160ms backwards } .k-diff ins { animation: m-side 320ms 300ms var(--out) backwards }
+
+  /* Panels */
+  .k-dialog[open]:not(.sheet) { animation: m-pop 200ms var(--out) } .k-dialog::backdrop { animation: m-fade 200ms } .filter-pop { transform-origin: 100% 0; animation: m-pop 180ms var(--out) } .applied > button { animation: m-pop 220ms var(--spring) } .care-edit, .tool-in, .crossed, .fix, .empty > * { animation: m-rise 240ms var(--out) }
+  .sheet .k-dialog-body > :nth-child(n + 2) { animation: m-rise 300ms 70ms var(--out) backwards } .more > * { transition: padding-left 180ms var(--out) } .more > :hover { padding-left: 8px }
+
+  /* Loading */
+  .k-skel { position: relative; overflow: clip; animation: none } .k-skel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .75), transparent); animation: m-sweep 1.3s ease-in-out infinite }
+}
