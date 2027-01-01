@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
-const root = new URL('../demo/dist', import.meta.url).pathname
+// The standalone demo by default; the build also checks the copy it places inside the app.
+const root = resolve(process.argv[2] ?? new URL('../demo/dist', import.meta.url).pathname)
 const files = []
 function walk(directory) {
   for (const entry of readdirSync(directory)) {
@@ -11,7 +12,7 @@ function walk(directory) {
   }
 }
 try { walk(root) } catch {
-  console.error('demo/dist does not exist; run npm run demo:build first')
+  console.error(`${root} does not exist; build the demo first`)
   process.exit(1)
 }
 if (!files.some(file => file.endsWith('index.html')) || !files.some(file => file.endsWith('.js'))) {

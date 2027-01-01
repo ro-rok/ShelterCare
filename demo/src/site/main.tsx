@@ -5,6 +5,7 @@ import '@fontsource-variable/hanken-grotesk/index.css'
 import '../../../components/rounds/kit/kit.css'
 import { cx, useMedia } from '../../../components/rounds/kit'
 import type { Case } from '../../../components/rounds/model/types'
+import { asset, demoLink, SIGN_IN } from '../links'
 import { IdDrawing } from '../rounds/identity'
 import './site.css'
 import { ADMISSION, ATTENTION, bruno, closing, FILTERS, plural, six, sixDays, TOTAL, tuffy, waits, WAITING, whys, WRITTEN } from './data'
@@ -13,8 +14,8 @@ import { direct, flipNext, MOVES } from './motion'
 document.documentElement.classList.toggle('mo', MOVES.matches)
 const Tick = () => <svg className="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5 10 17.5 19 7" /></svg>
 const Arrow = () => <svg className="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12h15M13 6l6 6-6 6" /></svg>
-const GUIDED = './app/?tour=1', AS = (r: string) => `./app/?show=1&role=${r}`
-const EMBEDDED = './app/?embed=1&tour=1'
+const GUIDED = demoLink('?tour=1'), AS = (r: string) => demoLink(`?show=1&role=${r}`)
+const EMBEDDED = demoLink('?embed=1&tour=1')
 /** A chapter: tall, with one screen that stays still while the reader scrolls through it. */
 function Scene({ name, tone, test, children, label }: { name: string; tone: string; test?: string; label: string; children: ReactNode }) {
   return <section className={'scene ' + name} data-scene={name} data-tone={tone} data-testid={test} aria-label={label}><div className="view">{children}</div></section>
@@ -139,8 +140,8 @@ function Demo() {
   return <section className="demo" data-scene="demo" data-tone="sky" data-testid="sc-demo" aria-label="Demo">
     <div className="demo-text"><h2 data-rise>Now walk it yourself.</h2><div data-rise><p>Eight stops, each played on the app&apos;s own screens with invented animals. Touch anything and it stops, so you can take over.</p><p className="act"><a className="go" href={GUIDED}>Play the guided demo<Arrow /></a></p></div></div>
     <p className="as" data-rise><span>Or explore it as</span><a href={AS('paravet')}>a paravet<Arrow /></a><a href={AS('doctor')}>a doctor<Arrow /></a><a href={AS('admin')}>an administrator<Arrow /></a></p>
-    <div className={cx('devices', on && 'is-live')}><div className="tablet" data-tablet ref={frame}>{on ? <Live /> : <><img src="/shots/round-tablet.jpg" width="1180" height="820" loading="lazy" alt="Today's round on a tablet. The route of thirteen animals is on the left and one stop is open." /><button type="button" className="go play" onClick={() => { setLive(true); setTimeout(() => { const b = frame.current!.parentElement!; scrollBy({ top: b.getBoundingClientRect().top - 72, behavior: MOVES.matches ? 'smooth' : 'auto' }); frame.current!.querySelector('iframe')?.focus({ preventScroll: true }) }, 60) }}>Play it here<Arrow /></button></>}</div>
-      <div className="hand" data-hand><img src="/shots/round-phone.jpg" width="390" height="780" loading="lazy" alt={phone ? "Today's round on a phone, with one stop open." : ''} /></div></div>
+    <div className={cx('devices', on && 'is-live')}><div className="tablet" data-tablet ref={frame}>{on ? <Live /> : <><img src={asset('shots/round-tablet.jpg')} width="1180" height="820" loading="lazy" alt="Today's round on a tablet. The route of thirteen animals is on the left and one stop is open." /><button type="button" className="go play" onClick={() => { setLive(true); setTimeout(() => { const b = frame.current!.parentElement!; scrollBy({ top: b.getBoundingClientRect().top - 72, behavior: MOVES.matches ? 'smooth' : 'auto' }); frame.current!.querySelector('iframe')?.focus({ preventScroll: true }) }, 60) }}>Play it here<Arrow /></button></>}</div>
+      <div className="hand" data-hand><img src={asset('shots/round-phone.jpg')} width="390" height="780" loading="lazy" alt={phone ? "Today's round on a phone, with one stop open." : ''} /></div></div>
     <p className="note">All cases, people and places are synthetic. The dogs are illustrations: identification drawings of coat and markings, used to match an animal to its record. The working app shows each animal&apos;s own photograph.</p>
   </section>
 }
@@ -148,7 +149,7 @@ function Demo() {
 function Showcase() {
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => direct(root.current!), [])
-  return <div ref={root}><header className="bar"><a href="#top" className="who" aria-label="ShelterCare, back to the top"><img src="/sheltercare-mark.png" alt="" width="30" height="30" /><span>ShelterCare</span></a><p className="tally" aria-hidden style={{ '--n': WRITTEN / TOTAL } as CSSProperties}><span><b data-tally>{WRITTEN}</b> of {TOTAL} written</span><i /></p><a className="bar-go" href={GUIDED}>Guided demo</a></header>
+  return <div ref={root}><header className="bar"><a href="#top" className="who" aria-label="ShelterCare, back to the top"><img src={asset('sheltercare-mark.png')} alt="" width="30" height="30" /><span>ShelterCare</span></a><p className="tally" aria-hidden style={{ '--n': WRITTEN / TOTAL } as CSSProperties}><span><b data-tally>{WRITTEN}</b> of {TOTAL} written</span><i /></p><div className="bar-links"><a className="bar-go bar-demo" href={GUIDED}>Guided demo</a>{SIGN_IN && <a className="bar-go" href={SIGN_IN}>Log in</a>}</div></header>
     <main id="top"><Walk /><div data-testid="sc-walkthrough"><Stop /><Clash /><Six /><Register /><Closing /></div><Engineering /><Demo /></main>
     <footer className="rev" data-tone="ink" data-scene="rev" data-testid="sc-revorks"><div className="sit" data-sit aria-hidden><IdDrawing c={bruno} view="body" /></div><p className="rev-name" aria-hidden data-rev>Revorks</p><div className="rev-row"><p>ShelterCare was designed and built by Revorks, a studio for operational software.</p><a href="https://revorks-digital.com">revorks-digital.com</a></div></footer></div>
 }

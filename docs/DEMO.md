@@ -18,6 +18,10 @@ The app page shows the working app's own screens (`components/rounds/`, with a f
 
 Isolation is architectural; it is not a client-controlled `demo` flag sent to production routes.
 
+## Inside the working app
+
+`npm run build` also runs `npm run site:build`, which builds the same two pages into `public/_site/` (ignored by git), runs the isolation scan on them, and lets the app serve them: the website at `/`, the demo at `/demo`, and a **Log in** link to `/app/login`. The working app lives under `/app`. They share an address, not code: the website and demo still call no API. With `npm run dev`, run `npm run site:build` once first if you need `/` and `/demo`.
+
 ## Third-party pieces
 
 The website's scroll motion uses GSAP 3.15.1, under [GSAP's own no-charge licence](https://gsap.com/standard-license), which is not an open-source licence. Only the website imports it, never the app. Both use the Bricolage Grotesque and Hanken Grotesk fonts (SIL Open Font License), served from the build itself.

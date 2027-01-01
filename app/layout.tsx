@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Analytics } from '@vercel/analytics/react'
-import ShelterApp from '@/components/rounds/production/ShelterApp'
 
 export const metadata: Metadata = {
   title: 'ShelterCare',
@@ -10,12 +9,11 @@ export const metadata: Metadata = {
 }
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#f7f9fb' }
 
-// The app lives in the layout so it is never remounted between addresses, and unsaved text survives.
+// The working app is under /app. The website at / and the demo at /demo are static files (next.config.mjs).
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <ShelterApp />
         {children}
         <SpeedInsights />
         <Analytics />

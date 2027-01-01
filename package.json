@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run site:build && next build",
+    "site:build": "vite build --config demo/vite.config.mts --mode hosted && node scripts/check-demo.mjs public/_site",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit --incremental false",
