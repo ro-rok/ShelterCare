@@ -8,7 +8,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "rounds-2": false
+      "rounds-2": false,
+      "site-and-app-paths": false
     }
   }
 }

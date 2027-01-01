@@ -1,9 +1,13 @@
-/* Real paths in the working app. The public demo is one static page, so it keeps its address after '#'. */
+/* Real paths in the working app, which sits under a prefix that screens never see. The public demo is one
+   static page, so it keeps its address after '#'. */
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type AnchorHTMLAttributes } from 'react'
 
-let hash = false, embedded = false
-export function configureRouter(o: { hash?: boolean; embedded?: boolean }) { hash = !!o.hash; embedded = !!o.embedded }
-const current = () => (hash ? location.hash.replace(/^#/, '') || '/' : location.pathname + location.search)
+let hash = false, embedded = false, base = ''
+export function configureRouter(o: { hash?: boolean; embedded?: boolean; base?: string }) { hash = !!o.hash; embedded = !!o.embedded; base = o.base ?? '' }
+const under = (path: string) => (base && (path === base || path.startsWith(base + '/')) ? path.slice(base.length) || '/' : path)
+const current = () => (hash ? location.hash.replace(/^#/, '') || '/' : under(location.pathname) + location.search)
+/** The address bar's form of a screen address. */
+const address = (to: string) => (hash ? '#' + to : !base ? to : to === '/' ? base : to.startsWith('/?') ? base + to.slice(1) : base + to)
 const EVENT = 'rounds:route'
 const listeners = new Set<() => void>()
 const changed = () => listeners.forEach(l => l())
@@ -27,7 +31,7 @@ export function useUnsavedGuard(dirty: boolean) {
 }
 
 let here = '', listening = false
-const write = (to: string, replace: boolean) => { history[replace ? 'replaceState' : 'pushState'](null, '', hash ? '#' + to : to) }
+const write = (to: string, replace: boolean) => { history[replace ? 'replaceState' : 'pushState'](null, '', address(to)) }
 function listen() {
   if (listening) return
   listening = true; here = current()
@@ -47,11 +51,11 @@ export function go(to: string, replace = false) {
 }
 export interface Route { path: string; parts: string[]; query: URLSearchParams }
 export function useRoute(): Route {
-  const address = useSyncExternalStore(l => { listen(); listeners.add(l); return () => { listeners.delete(l) } }, current)
-  return useMemo(() => { const [path, q = ''] = address.split('?'); return { path, parts: path.split('/').filter(Boolean), query: new URLSearchParams(q) } }, [address])
+  const at = useSyncExternalStore(l => { listen(); listeners.add(l); return () => { listeners.delete(l) } }, current)
+  return useMemo(() => { const [path, q = ''] = at.split('?'); return { path, parts: path.split('/').filter(Boolean), query: new URLSearchParams(q) } }, [at])
 }
 export function Link({ to, onClick, ...p }: { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {
-  return <a href={hash ? '#' + to : to} {...p} onClick={e => { onClick?.(e); if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(to) }} />
+  return <a href={address(to)} {...p} onClick={e => { onClick?.(e); if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(to) }} />
 }
 /** Like scrollIntoView, but it never moves the page this app may be shown inside. */
 export function bring(el: Element | null | undefined, block: 'start' | 'center' | 'nearest' = 'nearest', behavior: ScrollBehavior = 'auto') {

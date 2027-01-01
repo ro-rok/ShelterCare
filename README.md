@@ -112,6 +112,15 @@ Stage 3 contains no real messaging-provider adapter: notification jobs always us
 
 New uploads use Cloudinary `authenticated` delivery and opaque registry references. Older document links are only inventoried by migration diagnostics; migrating them is a deployment prerequisite.
 
+## Addresses
+
+| Address | What it is |
+|---|---|
+| `/` | Public website, with **Log in** |
+| `/demo` | Guided demo on invented records (`/demo?tour=1` plays it) |
+| `/app/login` | Staff sign-in |
+| `/app` | The staff app |
+
 ## Isolated public demo
 
 A separate browser-local synthetic demo lives in `demo/` and builds independently:

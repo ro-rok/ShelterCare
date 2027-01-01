@@ -6,6 +6,7 @@ import { Shell } from '../../../components/rounds/app/main'
 import { AppRoot, configureRouter, useApp, useSignIn } from '../../../components/rounds/kit'
 import { ROLE_LABEL } from '../../../components/rounds/model/rules'
 import { DemoContext, ROLE_USER, userFor } from './context'
+import { HOME } from '../links'
 import { demoApi } from './engine/api'
 import { DEMO_PASSPHRASE } from './engine/seed'
 import { DEMO_STORAGE_KEY, Store, type StorageLike } from './engine/store'
@@ -52,7 +53,7 @@ function App() {
   const [run, setRun] = useState(0)
   const notice = NOTICE[store.mode]
   return <>
-    {SHOW ? <DemoBar onRestart={() => setRun(n => n + 1)} /> : <p className="demo-note">Synthetic demo. Nothing here is sent anywhere. <a href="../">About ShelterCare</a></p>}
+    {SHOW ? <DemoBar onRestart={() => setRun(n => n + 1)} /> : <p className="demo-note">Synthetic demo. Nothing here is sent anywhere. <a href={HOME}>About ShelterCare</a></p>}
     {notice && !embed && <p className="demo-warn" role="status">{notice}</p>}
     <Shell key={run} signIn={{ extra: <EnterAs /> }} />
   </>
